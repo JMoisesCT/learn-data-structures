@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary search tree · Learn Data Structures</title>
+  <meta name="description" content="Step-by-step lesson: what a binary search tree is (the idea behind std::set and std::map), how to find and insert by discarding a subtree at each step, the inorder, preorder and postorder traversals with the call stack, how to remove in its three cases (leaf, one child, two children with the successor) and why the shape of the tree matters. Animations and a C++ example.">
+  <link rel="stylesheet" href="../../../assets/css/estilos.css">
+</head>
+<body data-raiz="../../../" data-tema="arbol-binario-busqueda">
+  <header class="encabezado"></header>
+
+  <main class="contenedor">
+    <div class="tema-cabecera">
+      <div class="miga"><a href="../../">Home</a> / Binary search tree</div>
+      <h1>Binary search tree</h1>
+      <p class="resumen">Nodes with two pointers, <strong>smaller ones on the left and larger ones on the right</strong>. It's the idea behind <code>std::set</code> and <code>std::map</code>.</p>
+    </div>
+
+    <div class="leccion">
+
+      <section class="paso-leccion" id="idea" data-titulo="Smaller ones on the left">
+        <h2>Smaller on the left, larger on the right</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>Each node has two pointers, <code>left</code> and <code>right</code>, and a rule: its whole left subtree is <strong>smaller</strong> than it and the whole right one, <strong>larger</strong>. Like guessing a number with "higher" or "lower" hints.</p>
+          </div>
+          <div>
+            <p>To <code>find</code>, you compare with the root and go down to one side only: <strong>the whole other subtree is discarded</strong>. The work depends on the <strong>height</strong> <code>h</code>, not on how many nodes there are: O(h).</p>
+          </div>
+        </div>
+        <div id="vis-buscar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">How many nodes does <code>find(65)</code> look at in this tree?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="That would be going through all of it, like a list. The rule lets you discard half at each step.">All 7</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="50 (go right), 70 (go left) and 60 (go right, which is nullptr). Three comparisons, one per level.">3: 50, 70 and 60</button>
+            <button type="button" class="opcion" data-explicacion="After 50 there are still two levels to look at: 65 could be below 70.">Only 50</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="insertar" data-titulo="insert">
+        <h2><code>insert</code>: going down to a <code>nullptr</code></h2>
+        <p>You go down just like in <code>find</code>, but remembering the <code>parent</code>. When you reach a <code>nullptr</code>, that's the place: the new node hangs as a <strong>leaf</strong> by changing a single pointer. Duplicates aren't inserted, as in <code>std::set</code>.</p>
+        <div id="vis-insertar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">In an empty tree you insert 10, 20, 30 and 40, in that order. What shape does it end up with?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="The tree doesn't rearrange itself: 10 is the root because it arrived first.">A balanced one with 20 on top</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Each value is larger than all the previous ones, so it always goes to the right: a chain of 4 levels.">A chain to the right</button>
+            <button type="button" class="opcion" data-explicacion="The other way around: larger ones go to the right.">A chain to the left</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="recorridos" data-titulo="Traversals">
+        <h2>Traversals: inorder, preorder and postorder</h2>
+        <p>To visit <strong>all</strong> the nodes (O(n)), a recursive function does three things with each node: traverse its left one, write it down and traverse its right one. The <strong>order</strong> of those three things gives the name: <strong>in</strong>order writes it in the middle; <strong>pre</strong>order, before; <strong>post</strong>order, after.</p>
+        <div id="vis-recorridos"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Why does inorder always come out from smallest to largest?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="It writes down everything smaller (the left one) before the node and everything larger (the right one) after, and that holds in every subtree.">Because of the rule: smaller ones are on the left</button>
+            <button type="button" class="opcion" data-explicacion="Inserting doesn't sort anything: it's the traversal that takes advantage of the tree's rule.">Because they were inserted sorted</button>
+            <button type="button" class="opcion" data-explicacion="It doesn't make any comparison: it just follows the pointers.">Because it compares the values</button>
+          </div>
+        </div>
+        <div class="pregunta">
+          <p class="pregunta-enunciado">The destructor frees the nodes with a traversal. Which one works?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="If you delete the node first, you lose its left and right pointers: you can't reach its children anymore.">Preorder</button>
+            <button type="button" class="opcion" data-explicacion="By deleting the node before finishing with its right one, you lose the right pointer.">Inorder</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="The children are freed before the parent, so a pointer of an already deleted node is never used. That's what destroy does in the program.">Postorder</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="eliminar" data-titulo="remove: leaf or one child">
+        <h2><code>remove</code>: a leaf or a node with one child</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>First you have to find the node <strong>and its parent</strong>: it's the parent that has to stop pointing to it. After that it depends on how many children it has.</p>
+          </div>
+          <div>
+            <p><strong>Case 1, a leaf:</strong> the parent now points to <code>nullptr</code>. <strong>Case 2, one child:</strong> the parent points to that child, which moves up with its whole subtree. In both, <code>child</code> takes its place.</p>
+          </div>
+        </div>
+        <div id="vis-eliminar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">When removing 70, 80 moves up to its place. Does the rule still hold?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="80 was in 50's right subtree, so it's larger than 50; becoming its right child doesn't break anything.">Yes: 80 was already larger than 50</button>
+            <button type="button" class="opcion" data-explicacion="There's no need to reorder: the child's whole subtree was already on the right side of the parent.">No: the tree has to be reordered</button>
+            <button type="button" class="opcion" data-explicacion="70's parent is 50, and the rule holds with any subtree that was on the same side.">Only if 80 is a leaf</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="eliminar-dos" data-titulo="remove: two children">
+        <h2><code>remove</code>: a node with two children</h2>
+        <div class="dos-columnas">
+          <div>
+            <p><strong>Case 3:</strong> both children can't move up to the same place. We look for the <strong>successor</strong>, the next one in order: the smallest in the right subtree (right once and then left all the way down).</p>
+          </div>
+          <div>
+            <p>Its value is <strong>copied</strong> into the node we wanted to delete and the successor's node is deleted; it has no left child, so it's case 1 or 2. The code handles it with the same lines.</p>
+          </div>
+        </div>
+        <div id="vis-eliminar-dos"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Why does the successor never have a left child?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="It can have a right one, like 60, which has 65.">Because it's always a leaf</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="We went left as long as we could: if it had a left child, that one would be smaller and would be the successor.">Because it's the smallest in its subtree</button>
+            <button type="button" class="opcion" data-explicacion="That holds for the predecessor (the largest in the left subtree), which has no right child.">Because it's on the left</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="forma" data-titulo="Shape matters">
+        <h2>Shape matters: O(log n) or O(n)</h2>
+        <p>Everything costs O(h), and the height depends on the <strong>order in which</strong> the values arrive: at random it ends up close to <code>log₂ n</code>; sorted, the tree is a list. That's why <code>std::set</code> <strong>rebalances</strong> itself (it's a red-black tree).</p>
+        <div id="vis-forma"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">You insert 1000 values that are already sorted. How much does finding the last one cost?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="That would be with a balanced tree. With sorted data each node hangs to the right of the previous one.">About 10 comparisons</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="The tree is a chain of 1000 levels: finding the last one goes through all of them, O(n).">1000 comparisons</button>
+            <button type="button" class="opcion" data-explicacion="The last one doesn't end up at the root: the root is the first one that was inserted.">Just one, it's at the root</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="todo" data-titulo="All together">
+        <h2>All together: insert, find, remove and traverse</h2>
+        <div id="vis-todo"></div>
+      </section>
+
+      <section class="paso-leccion" id="resumen" data-titulo="Complexity and uses">
+        <h2>Complexity and where it's used</h2>
+        <div class="tabla-envoltura">
+          <table>
+            <thead><tr><th>Operation</th><th>Balanced</th><th>Degenerate</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>find</code> / <code>insert</code> / <code>remove</code></td><td class="o-grande bueno">O(log n)</td><td class="o-grande malo">O(n)</td><td>They go down one level per comparison: O(h).</td></tr>
+              <tr><td>Minimum / maximum</td><td class="o-grande bueno">O(log n)</td><td class="o-grande malo">O(n)</td><td>All the way left (or right) to the end.</td></tr>
+              <tr><td>Traversals, <code>height</code></td><td class="o-grande">O(n)</td><td class="o-grande">O(n)</td><td>They visit each node once.</td></tr>
+              <tr><td>Going through in order</td><td class="o-grande">O(n)</td><td class="o-grande">O(n)</td><td>Inorder already comes out sorted, without sorting separately.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="nota">Compared with the <a href="../tabla-hash/">hash table</a>, finding is a bit slower (O(log n) against O(1) on average), but the tree <strong>keeps the order</strong>: the minimum, the next value after one, or all the values between 10 and 20 come out without going through everything.</div>
+        <ul class="lista-columnas">
+          <li><code>std::set</code> and <code>std::map</code> are balanced trees: <code>insert</code>, <code>find</code> and <code>erase</code> in O(log n), and they're traversed in order with a <code>for</code>.</li>
+          <li><code>lower_bound(x)</code> gives the first element ≥ x: ranges, the "next free slot", the closest price.</li>
+          <li>Database indexes use similar trees (B-trees), with many children per node.</li>
+          <li>They're avoided when order isn't needed: there <code>std::unordered_set</code>, the hash table, wins.</li>
+        </ul>
+      </section>
+
+      <section class="paso-leccion" id="codigo" data-titulo="Full code and practice">
+        <h2>Full C++ code</h2>
+        <p>Compile and run it with:</p>
+        <pre class="codigo"><span class="linea">g++ -std=c++17 -Wall -Wextra binary_search_tree.cpp -o binary_search_tree &amp;&amp; ./binary_search_tree</span></pre>
+        <div data-codigo-completo="en/binary_search_tree.cpp"></div>
+
+        <h2>Practice</h2>
+        <ol>
+          <li>Write <code>int minimum() const</code> and <code>int maximum() const</code>. What do you do if the tree is empty?</li>
+          <li>Write <code>find</code> recursively. What's the base case?</li>
+          <li>Write <code>int countBetween(int a, int b) const</code>, which counts the values between <code>a</code> and <code>b</code> without visiting the subtrees that can't have them.</li>
+          <li>Change <code>remove</code> to use the <strong>predecessor</strong> (the largest in the left subtree) instead of the successor.</li>
+          <li>Write a <strong>level-order</strong> traversal (top to bottom and left to right) with a <a href="../cola/">queue</a>.</li>
+        </ol>
+
+        <div id="navegacion-temas"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>Open project on <a href="https://github.com/JMoisesCT/learn-data-structures">GitHub</a>. Found a mistake? Open an issue.</span>
+      <span class="pie-autor">Made by <a href="https://github.com/JMoisesCT">Moisés C.</a></span>
+    </div>
+  </footer>
+
+  <script src="../../../assets/js/visualizador.js"></script>
+  <script src="../../../temas/arbol-binario-busqueda/arbol-binario-busqueda.js"></script>
+</body>
+</html>

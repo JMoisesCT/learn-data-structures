@@ -56,7 +56,7 @@ Cada tema se traduce en su propio PR (`[<Tema>] Agregar la lección en inglés`)
 | Montículo (min-heap / max-heap) y heapsort | Hecho: lección, explorador de índices, animaciones y `ejemplos/cpp/en/heap.cpp` (`maxHeapify`/`minHeapify` con `largest`/`smallest` y `left`/`right`, `buildMaxHeap`, `buildMinHeap`, `insertMax`, `insertMin`, `maximum`, `minimum`, `extractMax`/`extractMin` con `root` y `heapSort`) |
 | Tabla hash | Hecho: lección, animaciones y `ejemplos/cpp/en/hash_table.cpp` (`divisionHash`, `multiplicationHash`, `midSquareHash`, `foldingHash`, `letterSumHash`, `polynomialHash`, `ChainedHashTable` y `OpenAddressingHashTable` con `insert`, `find`, `remove`, `rehash`, `position` y `loadFactor`; los anagramas son `listen`, `silent`, `enlist` y `tinsel`) |
 | Búsqueda binaria | Hecho: lección, juego de cartas, recta de los `int` con el desbordamiento, animaciones y `ejemplos/cpp/en/binary_search.cpp` (`binarySearch`, `recursiveSearch`, `lowerBound`, `upperBound`, `countOccurrences` con `start`/`end` e `integerSqrt` con `answer`, con `left`/`mid`/`right` y `target`) |
-| Árbol binario de búsqueda | Pendiente |
+| Árbol binario de búsqueda | Hecho: lección, animaciones y `ejemplos/cpp/en/binary_search_tree.cpp` (`BinarySearchTree` con `find`, `insert`, `remove` con `successor`/`successorParent`, `inorderTraversal`, `preorderTraversal`, `postorderTraversal`, `height`, `size` y `destroy`, con `left`/`right`, `parent`, `current` y `child`) |
 | Árbol AVL | Pendiente |
 | Representación de grafos | Pendiente |
 | Grafos | Pendiente |

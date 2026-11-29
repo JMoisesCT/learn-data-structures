@@ -238,6 +238,7 @@
         titulo: "Binary search tree",
         resumen: "Smaller to the left, larger to the right. Search, insert, traversals and remove in its three cases; the idea behind std::set.",
         etiquetas: ["O(h) search", "sorted inorder"],
+        archivo: "binary_search_tree.cpp",
       },
     },
     {
