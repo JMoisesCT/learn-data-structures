@@ -102,3 +102,7 @@ Nombres en inglés de los identificadores de los ejemplos (`ejemplos/cpp/en/`), 
 | Búsqueda binaria | `izq` / `medio` / `der` / `objetivo` | `left` / `mid` / `right` / `target` |
 | Búsqueda binaria | `desde` / `hasta` (de `contarApariciones`) / `respuesta` | `start` / `end` / `answer` |
 | Búsqueda binaria | `desordenado` / `propio` | `unsorted` / `own` |
+| Árbol binario de búsqueda | `ArbolBinarioBusqueda` / `buscar` / `insertar` / `eliminar` | `BinarySearchTree` / `find` / `insert` / `remove` |
+| Árbol binario de búsqueda | `recorridoInorden` / `recorridoPreorden` / `recorridoPostorden` (y `inorden`, `preorden`, `postorden`) | `inorderTraversal` / `preorderTraversal` / `postorderTraversal` (y `inorder`, `preorder`, `postorder`) |
+| Árbol binario de búsqueda | `raiz` / `padre` / `hijo` / `sucesor` / `padreSucesor` / `liberar` | `root` / `parent` / `child` / `successor` / `successorParent` / `destroy` |
+| Árbol binario de búsqueda | `altura()` / `cantidad()` (método) / `tamano` (variable) / `salida` | `height()` / `size()` / `count` / `output` |

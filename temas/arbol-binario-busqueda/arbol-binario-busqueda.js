@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const { el } = DS;
+  const { el, tr } = DS;
   const SVG = "http://www.w3.org/2000/svg";
   const MAXIMO = 15; // límites solo para que la animación quepa en pantalla
   const MAX_NIVELES = 7;
@@ -15,8 +15,9 @@
   const PASO_SALIDA = 40;
   const EJEMPLO = [50, 30, 70, 20, 40, 60, 80]; // el mismo árbol que arma main()
 
-  // Copia exacta de las funciones de ejemplos/cpp/arbol_binario_busqueda.cpp.
-  const CODIGO = {
+  // Copia exacta de las funciones de ejemplos/cpp/arbol_binario_busqueda.cpp
+  // y de ejemplos/cpp/en/binary_search_tree.cpp.
+  const CODIGO = tr({
     buscar: `
       bool buscar(int valor) const {
           Nodo* actual = raiz;
@@ -122,13 +123,135 @@
           postorden(nodo->der, salida);
           salida.push_back(nodo->valor);
       }`,
+  }, {
+    buscar: `
+      bool find(int value) const {
+          Node* current = root;
+          while (current != nullptr) {
+              if (value == current->value) {
+                  return true;
+              }
+              if (value < current->value) {
+                  current = current->left;
+              } else {
+                  current = current->right;
+              }
+          }
+          return false;
+      }`,
+    insertar: `
+      bool insert(int value) {
+          Node* parent = nullptr;
+          Node* current = root;
+          while (current != nullptr) {
+              if (value == current->value) {
+                  return false;  // no duplicates, like std::set
+              }
+              parent = current;
+              if (value < current->value) {
+                  current = current->left;
+              } else {
+                  current = current->right;
+              }
+          }
+          Node* newNode = new Node(value);
+          if (parent == nullptr) {
+              root = newNode;
+          } else if (value < parent->value) {
+              parent->left = newNode;
+          } else {
+              parent->right = newNode;
+          }
+          count++;
+          return true;
+      }`,
+    eliminar: `
+      bool remove(int value) {
+          Node* parent = nullptr;
+          Node* current = root;
+          while (current != nullptr && current->value != value) {
+              parent = current;
+              current = (value < current->value) ? current->left : current->right;
+          }
+          if (current == nullptr) {
+              return false;  // it isn't there
+          }
+          // Case 3, two children: we copy the successor (the smallest in the right
+          // subtree) and move on to delete the successor, which has no left child.
+          if (current->left != nullptr && current->right != nullptr) {
+              Node* successorParent = current;
+              Node* successor = current->right;
+              while (successor->left != nullptr) {
+                  successorParent = successor;
+                  successor = successor->left;
+              }
+              current->value = successor->value;
+              parent = successorParent;
+              current = successor;
+          }
+          // Cases 1 and 2, leaf or a single child: the child (or nullptr) takes its place.
+          Node* child = (current->left != nullptr) ? current->left : current->right;
+          if (parent == nullptr) {
+              root = child;
+          } else if (parent->left == current) {
+              parent->left = child;
+          } else {
+              parent->right = child;
+          }
+          delete current;
+          count--;
+          return true;
+      }`,
+    inorden: `
+      void inorder(Node* node, std::vector<int>& output) const {
+          if (node == nullptr) {
+              return;
+          }
+          inorder(node->left, output);
+          output.push_back(node->value);
+          inorder(node->right, output);
+      }`,
+    preorden: `
+      void preorder(Node* node, std::vector<int>& output) const {
+          if (node == nullptr) {
+              return;
+          }
+          output.push_back(node->value);
+          preorder(node->left, output);
+          preorder(node->right, output);
+      }`,
+    postorden: `
+      void postorder(Node* node, std::vector<int>& output) const {
+          if (node == nullptr) {
+              return;
+          }
+          postorder(node->left, output);
+          postorder(node->right, output);
+          output.push_back(node->value);
+      }`,
+  });
+
+  // Nombre de cada función en el idioma de la página (las claves quedan en español).
+  const F = tr({}, {
+    buscar: "find", insertar: "insert", eliminar: "remove", inorden: "inorder", preorden: "preorder", postorden: "postorder",
+    recorridoInorden: "inorderTraversal", recorridoPreorden: "preorderTraversal", recorridoPostorden: "postorderTraversal",
+  });
+  const nombreF = (clave) => F[clave] || clave;
+
+  // Nombres del C++ que se dibujan (variables, punteros y lados). Los estados
+  // usan los de español y se traducen al pintar, así son iguales en los dos idiomas.
+  const NOMBRES = {
+    valor: "value", actual: "current", padre: "parent", nuevo: "newNode", hijo: "child", sucesor: "successor",
+    padreSucesor: "successorParent", cantidad: "size", altura: "height", raiz: "root", salida: "output", izq: "left", der: "right",
   };
+  const ident = (k) => tr(k, NOMBRES[k] || k);
+  const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
 
   // Cada recorrido: en qué línea se anota el nodo y en qué orden se hacen las tres cosas.
   const RECORRIDOS = {
-    inorden: { nombre: "Inorden", publica: "recorridoInorden", orden: ["izq", "nodo", "der"], lineas: { izq: 5, nodo: 6, der: 7 } },
-    preorden: { nombre: "Preorden", publica: "recorridoPreorden", orden: ["nodo", "izq", "der"], lineas: { nodo: 5, izq: 6, der: 7 } },
-    postorden: { nombre: "Postorden", publica: "recorridoPostorden", orden: ["izq", "der", "nodo"], lineas: { izq: 5, der: 6, nodo: 7 } },
+    inorden: { nombre: tr("Inorden", "Inorder"), publica: "recorridoInorden", orden: ["izq", "nodo", "der"], lineas: { izq: 5, nodo: 6, der: 7 } },
+    preorden: { nombre: tr("Preorden", "Preorder"), publica: "recorridoPreorden", orden: ["nodo", "izq", "der"], lineas: { nodo: 5, izq: 6, der: 7 } },
+    postorden: { nombre: tr("Postorden", "Postorder"), publica: "recorridoPostorden", orden: ["izq", "der", "nodo"], lineas: { izq: 5, der: 6, nodo: 7 } },
   };
 
   // ------------------------------------------------------------------
@@ -174,7 +297,7 @@
     return id == null ? [] : [id, ...subarbol(s, s.nodos[id].izq), ...subarbol(s, s.nodos[id].der)];
   }
 
-  const nombre = (s, id) => (id == null ? "nullptr" : `nodo ${s.nodos[id].v}`);
+  const nombre = (s, id) => (id == null ? "nullptr" : `${tr("nodo", "node")} ${s.nodos[id].v}`);
   const val = (s, id) => s.nodos[id].v;
 
   // Lo que se resalta en el paso que sigue (se borra al terminar cada operación).
@@ -183,7 +306,8 @@
   }
 
   function limite(s, clave, paso) {
-    paso(clave, 0, `Para que quepa en pantalla, el árbol llega hasta ${MAXIMO} nodos y ${MAX_NIVELES} niveles. Elimina alguno o pulsa Reiniciar.`, "error");
+    paso(clave, 0, tr(`Para que quepa en pantalla, el árbol llega hasta ${MAXIMO} nodos y ${MAX_NIVELES} niveles. Elimina alguno o pulsa Reiniciar.`,
+      `So that it fits on screen, the tree goes up to ${MAXIMO} nodes and ${MAX_NIVELES} levels. Remove some or press Reset.`), "error");
     ver(s, { error: true });
   }
 
@@ -201,15 +325,16 @@
     const vars = () => ({ valor, actual: nombre(s, actual) });
     ver(s, { vars: vars(), flecha: "raiz", activo: actual, hueco: actual == null ? { raiz: true } : null });
     paso(C, 2, actual == null
-      ? "actual = raiz, que es nullptr: el árbol está vacío."
-      : `actual = raiz: empezamos por arriba, en el ${val(s, actual)}.`);
+      ? tr("actual = raiz, que es nullptr: el árbol está vacío.", "current = root, which is nullptr: the tree is empty.")
+      : tr(`actual = raiz: empezamos por arriba, en el ${val(s, actual)}.`, `current = root: we start at the top, at ${val(s, actual)}.`));
     let comparaciones = 0;
     while (actual != null) {
       const n = s.nodos[actual];
       comparaciones++;
       if (valor === n.v) {
         ver(s, { vars: vars(), camino, descartados, encontrado: actual, salida: "true" });
-        paso(C, 5, `¡${valor} == ${n.v}! Está, y bastaron ${comparaciones} comparación(es) de ${total} nodos.`, "exito");
+        paso(C, 5, tr(`¡${valor} == ${n.v}! Está, y bastaron ${comparaciones} comparación(es) de ${total} nodos.`,
+          `${valor} == ${n.v}! It's there, and ${comparaciones} comparison(s) out of ${total} nodes were enough.`), "exito");
         s.ptrs = {};
         return;
       }
@@ -219,24 +344,27 @@
       camino.push(actual);
       ver(s, { vars: vars(), camino, descartados, activo: actual, flecha: `${actual}:${lado}` });
       paso(C, lado === "izq" ? 7 : 9, lado === "izq"
-        ? `¿${valor} == ${n.v}? No. ${valor} < ${n.v}: si está, está a la izquierda. Todo el subárbol derecho queda descartado.`
-        : `¿${valor} == ${n.v}? No. ${valor} > ${n.v}: si está, está a la derecha. Todo el subárbol izquierdo queda descartado.`);
+        ? tr(`¿${valor} == ${n.v}? No. ${valor} < ${n.v}: si está, está a la izquierda. Todo el subárbol derecho queda descartado.`,
+          `${valor} == ${n.v}? No. ${valor} < ${n.v}: if it's there, it's to the left. The whole right subtree is discarded.`)
+        : tr(`¿${valor} == ${n.v}? No. ${valor} > ${n.v}: si está, está a la derecha. Todo el subárbol izquierdo queda descartado.`,
+          `${valor} == ${n.v}? No. ${valor} > ${n.v}: if it's there, it's to the right. The whole left subtree is discarded.`));
       const padre = actual;
       actual = n[lado];
       s.ptrs.actual = actual;
       ver(s, { vars: vars(), cambio: ["actual"], camino, descartados, activo: actual, hueco: actual == null ? { padre, lado } : null });
       paso(C, lado === "izq" ? 8 : 10, actual == null
-        ? `actual = actual->${lado}, que es nullptr: no hay más dónde buscar.`
-        : `actual = actual->${lado}: bajamos al ${val(s, actual)}.`);
+        ? tr(`actual = actual->${lado}, que es nullptr: no hay más dónde buscar.`, `current = current->${ident(lado)}, which is nullptr: there's nowhere else to look.`)
+        : tr(`actual = actual->${lado}: bajamos al ${val(s, actual)}.`, `current = current->${ident(lado)}: we go down to ${val(s, actual)}.`));
       if (actual == null) {
         ver(s, { vars: vars(), camino, descartados, hueco: { padre, lado, malo: true }, salida: "false", error: true });
-        paso(C, 13, `${valor} no está. Solo miramos ${comparaciones} de ${total} nodos: cada comparación descartó un subárbol entero.`, "error");
+        paso(C, 13, tr(`${valor} no está. Solo miramos ${comparaciones} de ${total} nodos: cada comparación descartó un subárbol entero.`,
+          `${valor} isn't there. We only looked at ${comparaciones} of ${total} nodes: each comparison discarded a whole subtree.`), "error");
         s.ptrs = {};
         return;
       }
     }
     ver(s, { vars: vars(), hueco: { raiz: true, malo: true }, salida: "false", error: true });
-    paso(C, 13, `El árbol está vacío: ${valor} no está.`, "error");
+    paso(C, 13, tr(`El árbol está vacío: ${valor} no está.`, `The tree is empty: ${valor} isn't there.`), "error");
     s.ptrs = {};
   }
 
@@ -266,7 +394,8 @@
       const ok = insertarDirecto(s, valor);
       const id = buscarDirecto(s, valor);
       ver(s, { vars: rapido(s), nuevo: id, error: !ok });
-      paso(C, ok ? 24 : 6, ok ? `insertar(${valor}): baja hasta un nullptr y se cuelga ahí.` : `insertar(${valor}): ya estaba.`, ok ? "" : "error");
+      paso(C, ok ? 24 : 6, ok ? tr(`insertar(${valor}): baja hasta un nullptr y se cuelga ahí.`, `insert(${valor}): it goes down to a nullptr and hangs there.`)
+        : tr(`insertar(${valor}): ya estaba.`, `insert(${valor}): it was already there.`), ok ? "" : "error");
       return ok;
     }
     let padre = null;
@@ -276,13 +405,16 @@
     const vars = () => ({ valor, padre: nombre(s, padre), actual: nombre(s, actual) });
     ver(s, { vars: vars(), flecha: "raiz", activo: actual, hueco: actual == null ? { raiz: true } : null });
     paso(C, 3, actual == null
-      ? "padre = nullptr y actual = raiz, que es nullptr: el árbol está vacío, el nodo nuevo será la raíz."
-      : `padre = nullptr y actual = raiz (${val(s, actual)}). Bajamos como en buscar, recordando de dónde venimos.`);
+      ? tr("padre = nullptr y actual = raiz, que es nullptr: el árbol está vacío, el nodo nuevo será la raíz.",
+        "parent = nullptr and current = root, which is nullptr: the tree is empty, the new node will be the root.")
+      : tr(`padre = nullptr y actual = raiz (${val(s, actual)}). Bajamos como en buscar, recordando de dónde venimos.`,
+        `parent = nullptr and current = root (${val(s, actual)}). We go down as in find, remembering where we came from.`));
     while (actual != null) {
       const n = s.nodos[actual];
       if (valor === n.v) {
         ver(s, { vars: vars(), camino, encontrado: actual, salida: "false", error: true });
-        paso(C, 6, `${valor} == ${n.v}: ya está en el árbol. No se aceptan repetidos (como std::set): devuelve false.`, "error");
+        paso(C, 6, tr(`${valor} == ${n.v}: ya está en el árbol. No se aceptan repetidos (como std::set): devuelve false.`,
+          `${valor} == ${n.v}: it's already in the tree. Duplicates aren't accepted (like std::set): it returns false.`), "error");
         s.ptrs = {};
         return false;
       }
@@ -291,13 +423,14 @@
       s.ptrs.padre = padre;
       camino.push(actual);
       ver(s, { vars: vars(), cambio: ["padre"], camino, activo: actual, flecha: `${actual}:${lado}` });
-      paso(C, lado === "izq" ? 9 : 11, `padre = actual (${n.v}). ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}: va a la ${lado === "izq" ? "izquierda" : "derecha"}.`);
+      paso(C, lado === "izq" ? 9 : 11, tr(`padre = actual (${n.v}). ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}: va a la ${lado === "izq" ? "izquierda" : "derecha"}.`,
+        `parent = current (${n.v}). ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}: it goes to the ${lado === "izq" ? "left" : "right"}.`));
       actual = n[lado];
       s.ptrs.actual = actual;
       ver(s, { vars: vars(), cambio: ["actual"], camino, activo: actual, hueco: actual == null ? { padre, lado } : null });
       paso(C, lado === "izq" ? 10 : 12, actual == null
-        ? `actual = padre->${lado}, que es nullptr: ¡ahí va el nodo nuevo!`
-        : `actual = actual->${lado}: bajamos al ${val(s, actual)}.`);
+        ? tr(`actual = padre->${lado}, que es nullptr: ¡ahí va el nodo nuevo!`, `current = parent->${ident(lado)}, which is nullptr: that's where the new node goes!`)
+        : tr(`actual = actual->${lado}: bajamos al ${val(s, actual)}.`, `current = current->${ident(lado)}: we go down to ${val(s, actual)}.`));
     }
     // El nodo nuevo aparece en su lugar, todavía sin enganchar.
     const lado = padre == null ? null : valor < s.nodos[padre].v ? "izq" : "der";
@@ -305,20 +438,23 @@
     s.nodos[id].colgar = { padre, lado };
     s.ptrs = { padre, actual, nuevo: id };
     ver(s, { vars: Object.assign(vars(), { nuevo: nombre(s, id) }), cambio: ["nuevo"], camino, nuevo: id });
-    paso(C, 15, `new Nodo(${valor}): el nodo se crea con izq y der en nullptr. Todavía nadie apunta a él.`);
+    paso(C, 15, tr(`new Nodo(${valor}): el nodo se crea con izq y der en nullptr. Todavía nadie apunta a él.`,
+      `new Node(${valor}): the node is created with left and right set to nullptr. Nobody points to it yet.`));
     delete s.nodos[id].colgar;
     if (padre == null) {
       s.raiz = id;
       ver(s, { vars: vars(), camino, flecha: "raiz", encontrado: id });
-      paso(C, 17, `padre es nullptr: el árbol estaba vacío. raiz = nuevo: ${valor} es la raíz.`);
+      paso(C, 17, tr(`padre es nullptr: el árbol estaba vacío. raiz = nuevo: ${valor} es la raíz.`, `parent is nullptr: the tree was empty. root = newNode: ${valor} is the root.`));
     } else {
       s.nodos[padre][lado] = id;
       ver(s, { vars: vars(), camino, flecha: `${padre}:${lado}`, encontrado: id });
-      paso(C, lado === "izq" ? 19 : 21, `${valor} ${lado === "izq" ? "<" : ">"} ${val(s, padre)}: padre->${lado} = nuevo. Un solo puntero lo engancha al árbol.`);
+      paso(C, lado === "izq" ? 19 : 21, tr(`${valor} ${lado === "izq" ? "<" : ">"} ${val(s, padre)}: padre->${lado} = nuevo. Un solo puntero lo engancha al árbol.`,
+        `${valor} ${lado === "izq" ? "<" : ">"} ${val(s, padre)}: parent->${ident(lado)} = newNode. A single pointer hooks it into the tree.`));
     }
     s.ptrs = {};
     ver(s, { vars: { valor, cantidad: cantidad(s) }, encontrado: id, salida: "true" });
-    paso(C, 24, `tamano++ y devuelve true. Inorden sigue saliendo ordenado: ${inordenDirecto(s).join(", ")}.`, "exito");
+    paso(C, 24, tr(`tamano++ y devuelve true. Inorden sigue saliendo ordenado: ${inordenDirecto(s).join(", ")}.`,
+      `count++ and it returns true. Inorder still comes out sorted: ${inordenDirecto(s).join(", ")}.`), "exito");
     return true;
   }
 
@@ -341,34 +477,42 @@
     const C = tipo;
     s.salida = [];
     s.ptrs = {};
-    const pila = [`${t.publica}()`];
+    const pila = [`${nombreF(t.publica)}()`];
+    const fn = nombreF(tipo);
     const enPila = [];
     const visitados = [];
     const textoSalida = () => (s.salida.length ? `{ ${s.salida.map((x) => x.v).join(", ")} }` : "{ }");
     const mostrar = (o) => ver(s, Object.assign({ pila: pila.slice(), enPila: enPila.slice(), visitados: visitados.slice(), vars: {} }, o));
 
     function visitar(id, padre, lado) {
-      pila.push(`${tipo}(${id == null ? "nullptr" : val(s, id)})`);
+      pila.push(`${fn}(${id == null ? "nullptr" : val(s, id)})`);
       if (id == null) {
         mostrar({ hueco: padre == null ? { raiz: true } : { padre, lado } });
-        paso(C, 3, padre == null ? `${tipo}(nullptr): el árbol está vacío, no hay nada que recorrer.` : `${tipo}(nullptr): ${val(s, padre)} no tiene hijo ${lado === "izq" ? "izquierdo" : "derecho"}. Vuelve enseguida.`);
+        paso(C, 3, padre == null
+          ? tr(`${fn}(nullptr): el árbol está vacío, no hay nada que recorrer.`, `${fn}(nullptr): the tree is empty, there's nothing to traverse.`)
+          : tr(`${fn}(nullptr): ${val(s, padre)} no tiene hijo ${lado === "izq" ? "izquierdo" : "derecho"}. Vuelve enseguida.`,
+            `${fn}(nullptr): ${val(s, padre)} has no ${lado === "izq" ? "left" : "right"} child. It returns right away.`));
         pila.pop();
         return;
       }
       const v = val(s, id);
       enPila.push(id);
       mostrar({ activo: id });
-      paso(C, 2, {
-        inorden: `${tipo}(${v}): antes de anotar el ${v}, todo su subárbol izquierdo.`,
-        preorden: `${tipo}(${v}): primero se anota el ${v}, después sus dos subárboles.`,
-        postorden: `${tipo}(${v}): el ${v} se anota al final, después de sus dos subárboles.`,
-      }[tipo]);
+      paso(C, 2, tr({
+        inorden: `${fn}(${v}): antes de anotar el ${v}, todo su subárbol izquierdo.`,
+        preorden: `${fn}(${v}): primero se anota el ${v}, después sus dos subárboles.`,
+        postorden: `${fn}(${v}): el ${v} se anota al final, después de sus dos subárboles.`,
+      }, {
+        inorden: `${fn}(${v}): before writing down ${v}, its whole left subtree.`,
+        preorden: `${fn}(${v}): first ${v} is written down, then its two subtrees.`,
+        postorden: `${fn}(${v}): ${v} is written down at the end, after its two subtrees.`,
+      })[tipo]);
       for (const parte of t.orden) {
         if (parte === "nodo") {
           s.salida.push({ id: `s${s.salida.length}`, v, de: id });
           visitados.push(id);
           mostrar({ activo: id, anotado: id });
-          paso(C, t.lineas.nodo, `salida.push_back(${v}): salida = ${textoSalida()}.`);
+          paso(C, t.lineas.nodo, `${ident("salida")}.push_back(${v}): ${ident("salida")} = ${textoSalida()}.`);
         } else {
           visitar(s.nodos[id][parte], id, parte);
         }
@@ -379,14 +523,18 @@
 
     visitar(s.raiz, null, null);
     mostrar({ salida: textoSalida() });
-    const conclusion = {
+    const conclusion = tr({
       inorden: "¡De menor a mayor! En un ABB, inorden siempre sale ordenado.",
       preorden: "Cada padre sale antes que sus hijos: insertar en este orden arma el mismo árbol.",
       postorden: "Cada padre sale después de sus hijos: así se liberan los nodos en el destructor.",
-    }[tipo];
+    }, {
+      inorden: "From smallest to largest! In a BST, inorder always comes out sorted.",
+      preorden: "Each parent comes out before its children: inserting in this order builds the same tree.",
+      postorden: "Each parent comes out after its children: that's how the nodes are freed in the destructor.",
+    })[tipo];
     paso(C, 8, s.salida.length
-      ? `Listo: ${textoSalida()}. ${conclusion}`
-      : "Listo: salida = { }. Con el árbol vacío no hay nada que anotar.", "exito");
+      ? tr(`Listo: ${textoSalida()}. ${conclusion}`, `Done: ${textoSalida()}. ${conclusion}`)
+      : tr("Listo: salida = { }. Con el árbol vacío no hay nada que anotar.", "Done: output = { }. With the tree empty there's nothing to write down."), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -402,7 +550,9 @@
     s.ptrs = { padre, actual };
     const vars = (extra) => Object.assign({ valor, padre: nombre(s, padre), actual: nombre(s, actual) }, extra || {});
     ver(s, { vars: vars(), flecha: "raiz", activo: actual, hueco: actual == null ? { raiz: true } : null });
-    paso(C, 3, actual == null ? "padre = nullptr y actual = raiz, que es nullptr: el árbol está vacío." : "padre = nullptr y actual = raiz. Primero hay que encontrar el nodo, y también a su padre.");
+    paso(C, 3, actual == null
+      ? tr("padre = nullptr y actual = raiz, que es nullptr: el árbol está vacío.", "parent = nullptr and current = root, which is nullptr: the tree is empty.")
+      : tr("padre = nullptr y actual = raiz. Primero hay que encontrar el nodo, y también a su padre.", "parent = nullptr and current = root. First we have to find the node, and its parent too."));
     while (actual != null && s.nodos[actual].v !== valor) {
       const n = s.nodos[actual];
       const lado = valor < n.v ? "izq" : "der";
@@ -411,61 +561,69 @@
       padre = actual;
       s.ptrs.padre = padre;
       ver(s, { vars: vars(), cambio: ["padre"], camino, descartados, activo: actual, flecha: `${actual}:${lado}` });
-      paso(C, 5, `${n.v} ≠ ${valor}: padre = actual, y como ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}, seguimos por la ${lado === "izq" ? "izquierda" : "derecha"}.`);
+      paso(C, 5, tr(`${n.v} ≠ ${valor}: padre = actual, y como ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}, seguimos por la ${lado === "izq" ? "izquierda" : "derecha"}.`,
+        `${n.v} ≠ ${valor}: parent = current, and since ${valor} ${lado === "izq" ? "<" : ">"} ${n.v}, we continue to the ${lado === "izq" ? "left" : "right"}.`));
       actual = n[lado];
       s.ptrs.actual = actual;
       ver(s, { vars: vars(), cambio: ["actual"], camino, descartados, activo: actual, hueco: actual == null ? { padre, lado } : null });
-      paso(C, 6, actual == null ? `actual = padre->${lado}, que es nullptr.` : `actual = ${val(s, actual)}.`);
+      paso(C, 6, actual == null ? tr(`actual = padre->${lado}, que es nullptr.`, `current = parent->${ident(lado)}, which is nullptr.`) : `${ident("actual")} = ${val(s, actual)}.`);
       if (actual == null) {
         ver(s, { vars: vars(), camino, descartados, hueco: { padre, lado, malo: true }, salida: "false", error: true });
-        paso(C, 9, `actual es nullptr: ${valor} no está en el árbol. No se borra nada: devuelve false.`, "error");
+        paso(C, 9, tr(`actual es nullptr: ${valor} no está en el árbol. No se borra nada: devuelve false.`, `current is nullptr: ${valor} isn't in the tree. Nothing is deleted: it returns false.`), "error");
         s.ptrs = {};
         return;
       }
     }
     if (actual == null) {
       ver(s, { vars: vars(), hueco: { raiz: true, malo: true }, salida: "false", error: true });
-      paso(C, 9, `El árbol está vacío: ${valor} no está. Devuelve false.`, "error");
+      paso(C, 9, tr(`El árbol está vacío: ${valor} no está. Devuelve false.`, `The tree is empty: ${valor} isn't there. It returns false.`), "error");
       s.ptrs = {};
       return;
     }
     const n = s.nodos[actual];
     ver(s, { vars: vars(), camino, descartados, encontrado: actual });
-    paso(C, 4, `¡Encontrado! actual = ${valor}${padre == null ? ", la raíz (padre es nullptr)" : `, y su padre es el ${val(s, padre)}`}.`);
+    paso(C, 4, tr(`¡Encontrado! actual = ${valor}${padre == null ? ", la raíz (padre es nullptr)" : `, y su padre es el ${val(s, padre)}`}.`,
+      `Found! current = ${valor}${padre == null ? ", the root (parent is nullptr)" : `, and its parent is ${val(s, padre)}`}.`));
 
     const hijos = (n.izq != null) + (n.der != null);
     if (hijos === 2) {
       // Caso 3: el sucesor (el menor del subárbol derecho) toma su valor.
       ver(s, { vars: vars(), camino, activo: actual, caso: 3 });
-      paso(C, 13, `Caso 3: ${valor} tiene dos hijos. No podemos subir a los dos a su lugar: lo reemplaza el valor que le sigue en orden, su sucesor.`);
+      paso(C, 13, tr(`Caso 3: ${valor} tiene dos hijos. No podemos subir a los dos a su lugar: lo reemplaza el valor que le sigue en orden, su sucesor.`,
+        `Case 3: ${valor} has two children. We can't move both up to its place: it's replaced by the value that follows it in order, its successor.`));
       let padreSucesor = actual;
       let sucesor = n.der;
       s.ptrs = { padre, actual, padreSucesor, sucesor };
       const varsSuc = () => vars({ padreSucesor: nombre(s, padreSucesor), sucesor: nombre(s, sucesor) });
       ver(s, { vars: varsSuc(), cambio: ["padreSucesor", "sucesor"], camino, activo: sucesor, flecha: `${actual}:der`, caso: 3 });
-      paso(C, 15, `El sucesor está en el subárbol derecho (todo lo mayor que ${valor}): sucesor = actual->der = ${val(s, sucesor)}.`);
+      paso(C, 15, tr(`El sucesor está en el subárbol derecho (todo lo mayor que ${valor}): sucesor = actual->der = ${val(s, sucesor)}.`,
+        `The successor is in the right subtree (everything larger than ${valor}): successor = current->right = ${val(s, sucesor)}.`));
       while (s.nodos[sucesor].izq != null) {
         padreSucesor = sucesor;
         const siguiente = s.nodos[sucesor].izq;
         ver(s, { vars: varsSuc(), cambio: ["padreSucesor"], camino, activo: sucesor, flecha: `${sucesor}:izq`, caso: 3 });
-        paso(C, 17, `${val(s, sucesor)} tiene hijo izquierdo, algo todavía menor: seguimos bajando a la izquierda.`);
+        paso(C, 17, tr(`${val(s, sucesor)} tiene hijo izquierdo, algo todavía menor: seguimos bajando a la izquierda.`,
+          `${val(s, sucesor)} has a left child, something even smaller: we keep going down to the left.`));
         sucesor = siguiente;
         s.ptrs.padreSucesor = padreSucesor;
         s.ptrs.sucesor = sucesor;
         ver(s, { vars: varsSuc(), cambio: ["sucesor"], camino, activo: sucesor, caso: 3 });
-        paso(C, 18, `sucesor = ${val(s, sucesor)}.`);
+        paso(C, 18, `${ident("sucesor")} = ${val(s, sucesor)}.`);
       }
       ver(s, { vars: varsSuc(), camino, encontrado: sucesor, caso: 3 });
-      paso(C, 16, `${val(s, sucesor)} no tiene hijo izquierdo: es el menor del subárbol derecho, el sucesor de ${valor}.`);
+      paso(C, 16, tr(`${val(s, sucesor)} no tiene hijo izquierdo: es el menor del subárbol derecho, el sucesor de ${valor}.`,
+        `${val(s, sucesor)} has no left child: it's the smallest in the right subtree, the successor of ${valor}.`));
       const viejo = n.v;
       n.v = s.nodos[sucesor].v;
       ver(s, { vars: varsSuc(), camino, copia: { de: sucesor, a: actual }, caso: 3 });
-      paso(C, 20, `actual->valor = sucesor->valor: el ${n.v} se copia donde estaba el ${viejo}. El orden se mantiene: es mayor que todo lo de la izquierda y menor que el resto de la derecha.`);
+      paso(C, 20, tr(`actual->valor = sucesor->valor: el ${n.v} se copia donde estaba el ${viejo}. El orden se mantiene: es mayor que todo lo de la izquierda y menor que el resto de la derecha.`,
+        `current->value = successor->value: ${n.v} is copied where ${viejo} was. The order holds: it's larger than everything on the left and smaller than the rest on the right.`));
       padre = padreSucesor;
       actual = sucesor;
       s.ptrs = { padre, actual };
       ver(s, { vars: vars(), cambio: ["padre", "actual"], condenado: actual, caso: 3 });
-      paso(C, 22, `Ahora hay que borrar el nodo del sucesor (el ${val(s, actual)} repetido). No tiene hijo izquierdo, así que es un caso 1 o 2.`);
+      paso(C, 22, tr(`Ahora hay que borrar el nodo del sucesor (el ${val(s, actual)} repetido). No tiene hijo izquierdo, así que es un caso 1 o 2.`,
+        `Now the successor's node has to be deleted (the duplicate ${val(s, actual)}). It has no left child, so it's case 1 or 2.`));
     }
 
     // Casos 1 y 2: el hijo (o nullptr) ocupa su lugar.
@@ -475,8 +633,9 @@
     s.ptrs = { padre, actual, hijo };
     ver(s, { vars: vars({ hijo: nombre(s, hijo) }), cambio: ["hijo"], condenado: actual, activo: hijo, hueco: hijo == null ? { padre: actual, lado: "der" } : null });
     paso(C, 25, hijo == null
-      ? `Caso 1: ${m.v} es una hoja, hijo = nullptr. Al padre le basta con dejar de apuntarle.`
-      : `Caso 2: ${m.v} tiene un solo hijo, el ${val(s, hijo)}. Ese hijo (con todo su subárbol) sube a ocupar su lugar.`);
+      ? tr(`Caso 1: ${m.v} es una hoja, hijo = nullptr. Al padre le basta con dejar de apuntarle.`, `Case 1: ${m.v} is a leaf, child = nullptr. The parent just has to stop pointing to it.`)
+      : tr(`Caso 2: ${m.v} tiene un solo hijo, el ${val(s, hijo)}. Ese hijo (con todo su subárbol) sube a ocupar su lugar.`,
+        `Case 2: ${m.v} has a single child, ${val(s, hijo)}. That child (with its whole subtree) moves up to take its place.`));
 
     // Mientras se cambian los punteros, el dibujo queda quieto: el árbol se
     // reacomoda recién después del delete.
@@ -484,23 +643,25 @@
     if (padre == null) {
       s.raiz = hijo;
       ver(s, { vars: vars({ hijo: nombre(s, hijo) }), condenado: actual, flecha: "raiz", activo: hijo });
-      paso(C, 27, `padre es nullptr: borramos la raíz. raiz = hijo (${nombre(s, hijo)}).`);
+      paso(C, 27, tr(`padre es nullptr: borramos la raíz. raiz = hijo (${nombre(s, hijo)}).`, `parent is nullptr: we're deleting the root. root = child (${nombre(s, hijo)}).`));
     } else {
       s.nodos[padre][ladoPadre] = hijo;
       ver(s, { vars: vars({ hijo: nombre(s, hijo) }), condenado: actual, flecha: hijo == null ? null : `${padre}:${ladoPadre}`, activo: hijo, apuntado: `${padre}:${ladoPadre}` });
-      paso(C, ladoPadre === "izq" ? 29 : 31, `padre->${ladoPadre} = hijo: el ${val(s, padre)} ahora apunta ${hijo == null ? "a nullptr" : `al ${val(s, hijo)}`}. Nadie apunta ya al ${m.v}.`);
+      paso(C, ladoPadre === "izq" ? 29 : 31, tr(`padre->${ladoPadre} = hijo: el ${val(s, padre)} ahora apunta ${hijo == null ? "a nullptr" : `al ${val(s, hijo)}`}. Nadie apunta ya al ${m.v}.`,
+        `parent->${ident(ladoPadre)} = child: ${val(s, padre)} now points to ${hijo == null ? "nullptr" : val(s, hijo)}. Nobody points to ${m.v} anymore.`));
     }
     const borrado = m.v;
     delete s.nodos[actual];
     delete s.congelado;
     s.ptrs = { padre };
     ver(s, { vars: { valor, padre: nombre(s, padre) } });
-    paso(C, 33, `delete actual: se libera la memoria del nodo ${borrado}${hijo == null ? "" : `, y el ${val(s, hijo)} sube a su lugar`}.`);
+    paso(C, 33, tr(`delete actual: se libera la memoria del nodo ${borrado}${hijo == null ? "" : `, y el ${val(s, hijo)} sube a su lugar`}.`,
+      `delete current: the memory of node ${borrado} is freed${hijo == null ? "" : `, and ${val(s, hijo)} moves up to its place`}.`));
     s.ptrs = {};
     ver(s, { vars: { valor, cantidad: cantidad(s) }, salida: "true" });
     paso(C, 35, s.raiz == null
-      ? "tamano-- y devuelve true. El árbol quedó vacío: raiz es nullptr."
-      : `tamano-- y devuelve true. Inorden: ${inordenDirecto(s).join(", ")}, sigue ordenado.`, "exito");
+      ? tr("tamano-- y devuelve true. El árbol quedó vacío: raiz es nullptr.", "count-- and it returns true. The tree is now empty: root is nullptr.")
+      : tr(`tamano-- y devuelve true. Inorden: ${inordenDirecto(s).join(", ")}, sigue ordenado.`, `count-- and it returns true. Inorder: ${inordenDirecto(s).join(", ")}, still sorted.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -526,7 +687,10 @@
     };
     visitar(raiz, 0);
     const niveles = Math.max(1, ...Object.values(prof).map((d) => d + 1));
-    const nivel = niveles > 5 ? 48 : 60;
+    // Con 6 o más niveles, filas más juntas; y con 4 o más, si además se ve la
+    // fila de salida de un recorrido (así el paso sigue cabiendo en pantalla).
+    const conSalida = Array.isArray(s.salida);
+    const nivel = conSalida && niveles > 6 ? 40 : conSalida && niveles > 3 ? 44 : niveles > 5 ? 48 : 60;
     const pos = {};
     orden.forEach((id, k) => { pos[id] = { x: X_ARBOL + k * PASO_X, y: Y_ARBOL + prof[id] * nivel }; });
     // Un dibujo congelado (mientras eliminar cambia punteros) conserva los lugares de antes.
@@ -548,9 +712,9 @@
       `<marker id="punta-abb-${n}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>` +
       `<marker id="punta-abb-activa-${n}" class="activa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>` +
       "</defs>";
-    const raiz = el("div", { class: "abb-raiz" }, el("span", { class: "abb-raiz-nombre", text: "raiz" }), el("span", { class: "ptr" }));
+    const raiz = el("div", { class: "abb-raiz" }, el("span", { class: "abb-raiz-nombre", text: ident("raiz") }), el("span", { class: "ptr" }));
     const hueco = el("div", { class: "abb-hueco", text: "∅" });
-    const tituloSalida = el("span", { class: "abb-titulo-salida", text: "salida" });
+    const tituloSalida = el("span", { class: "abb-titulo-salida", text: ident("salida") });
     const lienzo = el("div", { class: "lienzo-abb", "data-n": n }, svg, raiz, hueco, tituloSalida);
     escenario.append(el("div", { class: "info-abb", "data-alto-estable": true }), el("div", { class: "marco-abb" }, lienzo));
     return lienzo;
@@ -663,13 +827,13 @@
     const malo = vis.salida === "false";
     escenario.querySelector(".info-abb").replaceChildren(
       vis.pila && vis.pila.length
-        ? el("div", { class: "pila-llamadas", "aria-label": "Llamadas en curso" },
+        ? el("div", { class: "pila-llamadas", "aria-label": tr("Llamadas en curso", "Calls in progress") },
           vis.pila.flatMap((texto, k) => [k ? "›" : "", el("span", { class: "llamada", text: texto })]))
         : "",
-      DS.variables(vis.vars || { cantidad: cantidad(s) }, vis.cambio),
-      vis.caso ? el("span", { class: "abb-caso", text: `caso ${vis.caso}: dos hijos` }) : "",
+      DS.variables(traducirVars(vis.vars || { cantidad: cantidad(s) }), (vis.cambio || []).map(ident)),
+      vis.caso ? el("span", { class: "abb-caso", text: tr(`caso ${vis.caso}: dos hijos`, `case ${vis.caso}: two children`) }) : "",
       vis.salida != null
-        ? el("div", { class: "salida-valor" }, "devuelve", el("div", { class: `celda ${malo ? "error" : "encontrada"}`, text: vis.salida }))
+        ? el("div", { class: "salida-valor" }, tr("devuelve", "returns"), el("div", { class: `celda ${malo ? "error" : "encontrada"}`, text: vis.salida }))
         : "");
 
     // La variable raiz, a la izquierda.
@@ -765,7 +929,7 @@
           marca.style.top = `${y}px`;
           lienzo.append(marca);
         }
-        marca.textContent = `${nombres.join(", ")} ↓`;
+        marca.textContent = `${nombres.map(ident).join(", ")} ↓`;
         marca.style.left = `${x}px`;
         marca.style.top = `${y}px`;
         // Si comparten lugar, solo se ve la primera (que ya lleva todos los nombres).
@@ -835,23 +999,25 @@
   // Visualizadores de la lección
   // ------------------------------------------------------------------
 
-  const VALOR = { id: "valor", etiqueta: "Valor", min: 0, max: 99, valor: 60 };
+  const VALOR = { id: "valor", etiqueta: tr("Valor", "Value"), min: 0, max: 99, valor: 60 };
   // Elegir otro recorrido muestra enseguida su código, en qué orden visita y qué botón lo ejecuta.
-  const PARTES = { izq: "el subárbol izquierdo", nodo: "el nodo", der: "el subárbol derecho" };
+  const PARTES = tr({ izq: "el subárbol izquierdo", nodo: "el nodo", der: "el subárbol derecho" }, { izq: "the left subtree", nodo: "the node", der: "the right subtree" });
   const TIPO = {
-    id: "tipo", etiqueta: "Recorrido", opciones: Object.entries(RECORRIDOS).map(([k, t]) => [k, t.nombre]), valor: "inorden",
+    id: "tipo", etiqueta: tr("Recorrido", "Traversal"), opciones: Object.entries(RECORRIDOS).map(([k, t]) => [k, t.nombre]), valor: "inorden",
     alCambiar: (s, { tipo }) => ({
       codigo: tipo,
-      mensaje: `${RECORRIDOS[tipo].nombre}: primero ${RECORRIDOS[tipo].orden.map((x) => PARTES[x]).join(", después ")}. Pulsa Ejecutar para verlo.`,
+      mensaje: tr(`${RECORRIDOS[tipo].nombre}: primero ${RECORRIDOS[tipo].orden.map((x) => PARTES[x]).join(", después ")}. Pulsa Ejecutar para verlo.`,
+        `${RECORRIDOS[tipo].nombre}: first ${RECORRIDOS[tipo].orden.map((x) => PARTES[x]).join(", then ")}. Press Run to see it.`),
     }),
   };
 
+  const conValor = (f) => `${nombreF(f)}(${ident("valor")})`;
   const OPS = {
-    buscar: { etiqueta: "buscar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarBuscar(s, valor, paso); } },
-    insertar: { etiqueta: "insertar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarInsertar(s, valor, paso); } },
-    eliminar: { etiqueta: "eliminar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarEliminar(s, valor, paso); } },
+    buscar: { etiqueta: conValor("buscar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarBuscar(s, valor, paso); } },
+    insertar: { etiqueta: conValor("insertar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarInsertar(s, valor, paso); } },
+    eliminar: { etiqueta: conValor("eliminar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarEliminar(s, valor, paso); } },
     recorrer: {
-      etiqueta: ({ tipo }) => `${RECORRIDOS[tipo].publica}()`,
+      etiqueta: ({ tipo }) => `${nombreF(RECORRIDOS[tipo].publica)}()`,
       usa: ["tipo"],
       codigo: "inorden",
       ejecutar(s, { tipo }, paso) { animarRecorrido(s, tipo, paso); },
@@ -870,7 +1036,7 @@
       incremental: true,
       dibujar,
       codigo: Object.fromEntries([...claves].map((k) => [k, CODIGO[k]])),
-      tituloCodigo: (clave) => `ArbolBinarioBusqueda::${clave}()`,
+      tituloCodigo: (clave) => `${tr("ArbolBinarioBusqueda", "BinarySearchTree")}::${nombreF(clave)}()`,
       codigoInicial: opciones.codigoInicial,
       mensajeInicial: opciones.mensajeInicial,
       estadoInicial: opciones.estadoInicial,
@@ -885,7 +1051,8 @@
     ops: ["buscar"],
     entradas: [Object.assign({}, VALOR, { valor: 60 })],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "El árbol de main(). Busca 60 (está) y 65 (no está): cuenta cuántos nodos mira.",
+    mensajeInicial: tr("El árbol de main(). Busca 60 (está) y 65 (no está): cuenta cuántos nodos mira.",
+      "The tree from main(). Find 60 (it's there) and 65 (it isn't): count how many nodes it looks at."),
   });
 
   // Paso 2: insertar.
@@ -893,7 +1060,8 @@
     ops: ["insertar"],
     entradas: [Object.assign({}, VALOR, { valor: 65 })],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "Inserta 65 (entre 60 y 70), luego 10 y 99. Prueba también un repetido, como 40.",
+    mensajeInicial: tr("Inserta 65 (entre 60 y 70), luego 10 y 99. Prueba también un repetido, como 40.",
+      "Insert 65 (between 60 and 70), then 10 and 99. Also try a duplicate, like 40."),
   });
 
   // Paso 3: recorridos.
@@ -902,7 +1070,8 @@
     entradas: [TIPO],
     codigoInicial: ({ tipo }) => tipo,
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "Elige un recorrido y mira la pila de llamadas: cada nodo espera a que vuelva la llamada de su hijo.",
+    mensajeInicial: tr("Elige un recorrido y mira la pila de llamadas: cada nodo espera a que vuelva la llamada de su hijo.",
+      "Choose a traversal and watch the call stack: each node waits for its child's call to return."),
   });
 
   // Paso 4: eliminar una hoja o un nodo con un solo hijo.
@@ -910,7 +1079,7 @@
     ops: ["eliminar"],
     entradas: [Object.assign({}, VALOR, { valor: 20 })],
     estadoInicial: () => estadoDesde([50, 30, 70, 20, 40, 80]),
-    mensajeInicial: "Elimina 20 (una hoja) y después 70 (tiene un solo hijo, el 80).",
+    mensajeInicial: tr("Elimina 20 (una hoja) y después 70 (tiene un solo hijo, el 80).", "Remove 20 (a leaf) and then 70 (it has a single child, 80)."),
   });
 
   // Paso 5: eliminar un nodo con dos hijos (el sucesor).
@@ -918,7 +1087,8 @@
     ops: ["eliminar"],
     entradas: [Object.assign({}, VALOR, { valor: 50 })],
     estadoInicial: () => estadoDesde([50, 30, 70, 20, 40, 60, 80, 65]),
-    mensajeInicial: "Elimina 50, la raíz: tiene dos hijos. Su sucesor es el 60, que además tiene un hijo (el 65).",
+    mensajeInicial: tr("Elimina 50, la raíz: tiene dos hijos. Su sucesor es el 60, que además tiene un hijo (el 65).",
+      "Remove 50, the root: it has two children. Its successor is 60, which also has a child (65)."),
   });
 
   // Paso 6: la forma importa (altura).
@@ -936,21 +1106,24 @@
     secundarias: [
       {
         id: "en-orden",
-        etiqueta: "1…7 ordenados",
+        etiqueta: tr("1…7 ordenados", "1…7 sorted"),
         secundaria: true,
         codigo: "insertar",
-        ejecutar: lote([1, 2, 3, 4, 5, 6, 7], (h) => `1, 2, 3, 4, 5, 6, 7 → altura ${h}: cada valor fue a la derecha del anterior. ¡Es una lista! Buscar el 7 recorre los 7 nodos: O(n).`),
+        ejecutar: lote([1, 2, 3, 4, 5, 6, 7], (h) => tr(`1, 2, 3, 4, 5, 6, 7 → altura ${h}: cada valor fue a la derecha del anterior. ¡Es una lista! Buscar el 7 recorre los 7 nodos: O(n).`,
+          `1, 2, 3, 4, 5, 6, 7 → height ${h}: each value went to the right of the previous one. It's a list! Finding 7 goes through all 7 nodes: O(n).`)),
       },
       {
         id: "balanceado",
-        etiqueta: "1…7 mezclados",
+        etiqueta: tr("1…7 mezclados", "1…7 shuffled"),
         secundaria: true,
         codigo: "insertar",
-        ejecutar: lote([4, 2, 6, 1, 3, 5, 7], (h) => `4, 2, 6, 1, 3, 5, 7 → altura ${h}: los mismos valores en otro orden. Buscar cualquiera mira como mucho ${h} nodos: O(log n).`),
+        ejecutar: lote([4, 2, 6, 1, 3, 5, 7], (h) => tr(`4, 2, 6, 1, 3, 5, 7 → altura ${h}: los mismos valores en otro orden. Buscar cualquiera mira como mucho ${h} nodos: O(log n).`,
+          `4, 2, 6, 1, 3, 5, 7 → height ${h}: the same values in another order. Finding any of them looks at ${h} nodes at most: O(log n).`)),
       },
     ],
     estadoInicial: () => estadoDesde([]),
-    mensajeInicial: "Arma el árbol con los mismos 7 valores en dos órdenes distintos y compara su altura. Después busca el 7 en cada uno.",
+    mensajeInicial: tr("Arma el árbol con los mismos 7 valores en dos órdenes distintos y compara su altura. Después busca el 7 en cada uno.",
+      "Build the tree with the same 7 values in two different orders and compare their height. Then find 7 in each one."),
   });
 
   // Paso 7: todo junto.
@@ -958,6 +1131,7 @@
     ops: ["insertar", "buscar", "eliminar", "recorrer"],
     entradas: [Object.assign({}, VALOR, { valor: 45, aleatorio: true }), TIPO],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "El árbol de main(). Prueba eliminar la raíz varias veces seguidas, o vaciarlo y llenarlo de nuevo.",
+    mensajeInicial: tr("El árbol de main(). Prueba eliminar la raíz varias veces seguidas, o vaciarlo y llenarlo de nuevo.",
+      "The tree from main(). Try removing the root several times in a row, or emptying it and filling it again."),
   });
 })();
