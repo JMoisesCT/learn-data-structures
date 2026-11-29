@@ -251,6 +251,7 @@
         titulo: "AVL tree",
         resumen: "A binary search tree that rebalances itself: height and balance factor in every node, single and double rotations, and O(log n) insert and remove even when the data arrives sorted.",
         etiquetas: ["O(1) rotations", "O(log n) height"],
+        archivo: "avl_tree.cpp",
       },
     },
     {

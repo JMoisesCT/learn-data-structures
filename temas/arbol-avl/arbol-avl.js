@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const { el } = DS;
+  const { el, tr } = DS;
   const SVG = "http://www.w3.org/2000/svg";
   const MAXIMO = 15; // límite solo para que la animación quepa en pantalla
   const PASO_X = 60; // entre dos nodos seguidos en inorden
@@ -23,8 +23,9 @@
     if (localStorage.getItem(PREFERENCIA_FB) === "izq-der") conv = "izq-der";
   } catch (e) { /* sin almacenamiento: la de siempre */ }
 
-  // Copia exacta de las funciones de ejemplos/cpp/arbol_avl.cpp.
-  const CODIGO = {
+  // Copia exacta de las funciones de ejemplos/cpp/arbol_avl.cpp y de
+  // ejemplos/cpp/en/avl_tree.cpp.
+  const CODIGO = tr({
     altura: `
       static int altura(Nodo* nodo) {
           return nodo == nullptr ? 0 : nodo->altura;
@@ -137,11 +138,125 @@
           }
           return false;
       }`,
-  };
+  }, {
+    altura: `
+      static int height(Node* node) {
+          return node == nullptr ? 0 : node->height;
+      }`,
+    factorBalance: `
+      static int balanceFactor(Node* node) {
+          return height(node->right) - height(node->left);
+      }`,
+    rotarDerecha: `
+      static Node* rotateRight(Node* y) {
+          Node* x = y->left;
+          Node* t2 = x->right;
+          x->right = y;
+          y->left = t2;
+          updateHeight(y);
+          updateHeight(x);
+          return x;
+      }`,
+    rotarIzquierda: `
+      static Node* rotateLeft(Node* x) {
+          Node* y = x->right;
+          Node* t2 = y->left;
+          y->left = x;
+          x->right = t2;
+          updateHeight(x);
+          updateHeight(y);
+          return y;
+      }`,
+    rebalancear: `
+      static Node* rebalance(Node* node) {
+          updateHeight(node);
+          int balance = balanceFactor(node);
+          if (balance < -1) {  // heavy on the left
+              if (balanceFactor(node->left) > 0) {
+                  node->left = rotateLeft(node->left);  // left-right case
+              }
+              return rotateRight(node);  // left-left case
+          }
+          if (balance > 1) {  // heavy on the right
+              if (balanceFactor(node->right) < 0) {
+                  node->right = rotateRight(node->right);  // right-left case
+              }
+              return rotateLeft(node);  // right-right case
+          }
+          return node;  // it was already balanced
+      }`,
+    insertar: `
+      bool insert(int value) {
+          int before = count;
+          root = insertInto(root, value);
+          return count > before;
+      }`,
+    insertarEn: `
+      Node* insertInto(Node* node, int value) {
+          if (node == nullptr) {
+              count++;
+              return new Node(value);
+          }
+          if (value < node->value) {
+              node->left = insertInto(node->left, value);
+          } else if (value > node->value) {
+              node->right = insertInto(node->right, value);
+          } else {
+              return node;  // it was already there: nothing changes
+          }
+          return rebalance(node);
+      }`,
+    eliminar: `
+      bool remove(int value) {
+          int before = count;
+          root = removeFrom(root, value);
+          return count < before;
+      }`,
+    eliminarDe: `
+      Node* removeFrom(Node* node, int value) {
+          if (node == nullptr) {
+              return nullptr;  // it isn't there
+          }
+          if (value < node->value) {
+              node->left = removeFrom(node->left, value);
+          } else if (value > node->value) {
+              node->right = removeFrom(node->right, value);
+          } else if (node->left == nullptr || node->right == nullptr) {
+              Node* child = (node->left != nullptr) ? node->left : node->right;
+              delete node;  // leaf or one child: the child (or nullptr) takes its place
+              count--;
+              return child;
+          } else {
+              Node* successor = node->right;  // two children: the smallest in the right subtree
+              while (successor->left != nullptr) {
+                  successor = successor->left;
+              }
+              node->value = successor->value;
+              node->right = removeFrom(node->right, successor->value);
+          }
+          return rebalance(node);
+      }`,
+    buscar: `
+      bool find(int value) const {
+          Node* current = root;
+          while (current != nullptr) {
+              if (value == current->value) {
+                  return true;
+              }
+              if (value < current->value) {
+                  current = current->left;
+              } else {
+                  current = current->right;
+              }
+          }
+          return false;
+      }`,
+  });
 
   // Lo que cambia con la otra convención: copia exacta de las funciones de
-  // ejemplos/cpp/arbol_avl_izq_menos_der.cpp (el resto es igual).
-  const CODIGO_IZQ_DER = {
+  // ejemplos/cpp/arbol_avl_izq_menos_der.cpp y de
+  // ejemplos/cpp/en/avl_tree_left_minus_right.cpp (el resto es igual).
+  const CODIGO_IZQ_DER = tr({
     factorBalance: `
       static int factorBalance(Nodo* nodo) {
           return altura(nodo->izq) - altura(nodo->der);
@@ -164,7 +279,51 @@
           }
           return nodo;  // ya estaba balanceado
       }`,
+  }, {
+    factorBalance: `
+      static int balanceFactor(Node* node) {
+          return height(node->left) - height(node->right);
+      }`,
+    rebalancear: `
+      static Node* rebalance(Node* node) {
+          updateHeight(node);
+          int balance = balanceFactor(node);
+          if (balance > 1) {  // heavy on the left
+              if (balanceFactor(node->left) < 0) {
+                  node->left = rotateLeft(node->left);  // left-right case
+              }
+              return rotateRight(node);  // left-left case
+          }
+          if (balance < -1) {  // heavy on the right
+              if (balanceFactor(node->right) > 0) {
+                  node->right = rotateRight(node->right);  // right-left case
+              }
+              return rotateLeft(node);  // right-right case
+          }
+          return node;  // it was already balanced
+      }`,
+  });
+
+  // Nombre de cada función en el idioma de la página (las claves quedan en español).
+  const F = tr({}, {
+    altura: "height", factorBalance: "balanceFactor", rotarDerecha: "rotateRight", rotarIzquierda: "rotateLeft",
+    rebalancear: "rebalance", insertar: "insert", insertarEn: "insertInto", eliminar: "remove", eliminarDe: "removeFrom",
+    buscar: "find", actualizarAltura: "updateHeight",
+  });
+  const nombreF = (clave) => F[clave] || clave;
+
+  // Nombres del C++ que se dibujan (variables, punteros y lados). Los estados
+  // usan los de español y se traducen al pintar, así son iguales en los dos idiomas.
+  const NOMBRES = {
+    valor: "value", nodo: "node", hijo: "child", sucesor: "successor", cantidad: "size", altura: "height",
+    antes: "before", actual: "current", raiz: "root", izq: "left", der: "right", nuevo: "newNode",
   };
+  const ident = (k) => tr(k, NOMBRES[k] || k);
+  const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
+
+  // Los cuatro casos de rebalancear.
+  const CASO_EN = { "izquierda-izquierda": "left-left", "izquierda-derecha": "left-right", "derecha-derecha": "right-right", "derecha-izquierda": "right-left" };
+  const nombreCaso = (c) => tr(c, CASO_EN[c] || c);
 
   // ------------------------------------------------------------------
   // Estado: nodos { v, h, izq, der } por id, raiz y punteros locales
@@ -186,15 +345,15 @@
   const balanceDe = (s, id) => (izqMenosDer() ? 1 : -1) * cargaIzq(s, id);
   // Los dos lados en el orden en que factorBalance los resta.
   const ladosResta = () => (izqMenosDer() ? ["izq", "der"] : ["der", "izq"]);
-  const formula = () => (izqMenosDer() ? "altura(izq) − altura(der)" : "altura(der) − altura(izq)");
+  const formula = () => (izqMenosDer() ? tr("altura(izq) − altura(der)", "height(left) − height(right)") : tr("altura(der) − altura(izq)", "height(right) − height(left)"));
   // El factor de un nodo con k niveles de más a la izquierda (izq = true) o a la derecha.
   const factorCargado = (izq, k) => signo((izq === izqMenosDer() ? 1 : -1) * k);
   // La condición de rebalancear que detecta ese lado: "> 1" o "< −1".
   const condicionCargado = (izq) => (izq === izqMenosDer() ? "> 1" : "< −1");
   const val = (s, id) => s.nodos[id].v;
-  const nombre = (s, id) => (id == null ? "nullptr" : existe(s, id) ? `nodo ${val(s, id)}` : "liberado");
+  const nombre = (s, id) => (id == null ? "nullptr" : existe(s, id) ? `${tr("nodo", "node")} ${val(s, id)}` : tr("liberado", "freed"));
   const signo = (b) => (b > 0 ? `+${b}` : b < 0 ? `−${-b}` : "0");
-  const lado = (izq) => (izq ? "izquierda" : "derecha");
+  const lado = (izq) => (izq ? tr("izquierda", "left") : tr("derecha", "right"));
 
   function recalcular(s, id) {
     const n = s.nodos[id];
@@ -326,25 +485,27 @@
     }
     const { padre, lado: l } = padreDe(s, viejo, nuevo);
     if (padre != null) s.nodos[padre][l] = nuevo;
-    return padre != null ? `el ${val(s, padre)}` : "raiz";
+    return padre != null ? tr(`el ${val(s, padre)}`, `${val(s, padre)}`) : "raiz";
   }
 
   // ------------------------------------------------------------------
   // factorBalance(nodo), con las dos llamadas a altura()
   // ------------------------------------------------------------------
 
+  const NO_HAY = (valor) => tr(`No hay un nodo con el ${valor}. Elige uno de los valores del árbol.`, `There's no node with ${valor}. Choose one of the values in the tree.`);
+
   function animarFactorBalance(s, valor, paso) {
     const C = "factorBalance";
     const id = buscarDirecto(s, valor);
     if (id == null) {
       ver(s, null, { error: true });
-      paso(C, 1, `No hay un nodo con el ${valor}. Elige uno de los valores del árbol.`, "error");
+      paso(C, 1, NO_HAY(valor), "error");
       return;
     }
     const n = s.nodos[id];
     s.ptrs = { nodo: id };
     ver(s, null, { vars: { nodo: nombre(s, id) }, activo: id });
-    paso(C, 2, `factorBalance(${n.v}): compara la altura de sus dos subárboles.`);
+    paso(C, 2, tr(`factorBalance(${n.v}): compara la altura de sus dos subárboles.`, `balanceFactor(${n.v}): compares the height of its two subtrees.`));
     const medir = (l) => {
       const hijo = n[l];
       s.ptrs = { nodo: hijo };
@@ -358,17 +519,19 @@
         leida: hijo,
       });
       paso("altura", 2, hijo == null
-        ? `altura(nodo->${l}): es nullptr, no hay subárbol ${l === "izq" ? "izquierdo" : "derecho"}. Su altura es 0.`
-        : `altura(nodo->${l}): el ${val(s, hijo)} tiene guardada su altura, ${alt(s, hijo)}. No hace falta recorrer su subárbol: O(1).`);
+        ? tr(`altura(nodo->${l}): es nullptr, no hay subárbol ${l === "izq" ? "izquierdo" : "derecho"}. Su altura es 0.`,
+          `height(node->${ident(l)}): it's nullptr, there's no ${l === "izq" ? "left" : "right"} subtree. Its height is 0.`)
+        : tr(`altura(nodo->${l}): el ${val(s, hijo)} tiene guardada su altura, ${alt(s, hijo)}. No hace falta recorrer su subárbol: O(1).`,
+          `height(node->${ident(l)}): ${val(s, hijo)} has its height stored, ${alt(s, hijo)}. There's no need to walk its subtree: O(1).`));
       return regla;
     };
     // En el orden de la resta: altura(nodo->der) - altura(nodo->izq), o al revés.
     const [l1, l2] = ladosResta();
-    const nombreLado = (l) => (l === "izq" ? "izquierda" : "derecha");
+    const nombreLado = (l) => lado(l === "izq");
     const r1 = medir(l1);
     s.ptrs = { nodo: id };
     ver(s, null, { vars: { nodo: nombre(s, id), [nombreLado(l1)]: r1.h }, activo: id, reglas: [r1], sub: { ids: subarbol(s, n[l1]), lado: l1 } });
-    paso(C, 2, `La ${nombreLado(l1)} mide ${r1.h}. Ahora la ${nombreLado(l2)}.`);
+    paso(C, 2, tr(`La ${nombreLado(l1)} mide ${r1.h}. Ahora la ${nombreLado(l2)}.`, `The ${nombreLado(l1)} one measures ${r1.h}. Now the ${nombreLado(l2)} one.`));
     const r2 = medir(l2);
     s.ptrs = { nodo: id };
     const b = r1.h - r2.h;
@@ -384,8 +547,10 @@
       error: malo,
     });
     paso(C, 2, malo
-      ? `Devuelve ${r1.h} − ${r2.h} = ${signo(b)}. ¡Se pasa de ±1! Con este nodo el árbol no es AVL: un lado es ${Math.abs(b)} niveles más alto que el otro.`
-      : `Devuelve ${r1.h} − ${r2.h} = ${signo(b)}. Está entre −1 y +1: este nodo cumple la regla AVL.`, malo ? "error" : "exito");
+      ? tr(`Devuelve ${r1.h} − ${r2.h} = ${signo(b)}. ¡Se pasa de ±1! Con este nodo el árbol no es AVL: un lado es ${Math.abs(b)} niveles más alto que el otro.`,
+        `It returns ${r1.h} − ${r2.h} = ${signo(b)}. It goes past ±1! With this node the tree isn't AVL: one side is ${Math.abs(b)} levels taller than the other.`)
+      : tr(`Devuelve ${r1.h} − ${r2.h} = ${signo(b)}. Está entre −1 y +1: este nodo cumple la regla AVL.`,
+        `It returns ${r1.h} − ${r2.h} = ${signo(b)}. It's between −1 and +1: this node follows the AVL rule.`), malo ? "error" : "exito");
   }
 
   // ------------------------------------------------------------------
@@ -402,7 +567,7 @@
     const R = sentido === "derecha" ? "x" : "y";
     const y = id;
     const vy = val(s, y);
-    ctx.pila.push(`${C}(${vy})`);
+    ctx.pila.push(`${nombreF(C)}(${vy})`);
     const vars = (extra) => Object.assign({ [P]: nombre(s, y) }, extra);
     s.congelado = posiciones(s).pos; // mientras cambian los punteros, el dibujo queda quieto
     const r = s.nodos[y][S];
@@ -411,7 +576,8 @@
     if (r == null) {
       s.ptrs = { [P]: y, [R]: null };
       ver(s, ctx, { vars: vars({ [R]: "nullptr" }), activo: y, hueco: { padre: y, lado: S, malo: true }, error: true });
-      paso(C, 2, `${R} = ${P}->${S}, que es nullptr: no hay hijo que pueda subir. Por eso rebalancear solo rota ${sentido === "derecha" ? "a la derecha cuando el lado izquierdo" : "a la izquierda cuando el lado derecho"} es el más alto.`, "error");
+      paso(C, 2, tr(`${R} = ${P}->${S}, que es nullptr: no hay hijo que pueda subir. Por eso rebalancear solo rota ${sentido === "derecha" ? "a la derecha cuando el lado izquierdo" : "a la izquierda cuando el lado derecho"} es el más alto.`,
+        `${R} = ${P}->${ident(S)}, which is nullptr: there's no child that can move up. That's why rebalance only rotates ${sentido === "derecha" ? "right when the left side" : "left when the right side"} is the taller one.`), "error");
       delete s.congelado;
       delete s.fbOcultos;
       ctx.pila.pop();
@@ -420,47 +586,57 @@
     const vr = val(s, r);
     s.ptrs = { [P]: y, [R]: r };
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r) }), cambio: [R], activo: r, flecha: `${y}:${S}` });
-    paso(C, 2, `${R} = ${P}->${S}: el ${vr} es el que va a subir, y el ${vy} va a bajar a su ${lado(O === "izq")}.`);
+    paso(C, 2, tr(`${R} = ${P}->${S}: el ${vr} es el que va a subir, y el ${vy} va a bajar a su ${lado(O === "izq")}.`,
+      `${R} = ${P}->${ident(S)}: ${vr} is the one that will move up, and ${vy} will move down to its ${lado(O === "izq")}.`));
 
     const t2 = s.nodos[r][O];
     const t2s = subarbol(s, t2);
     s.ptrs.t2 = t2;
-    const entre = sentido === "derecha" ? `mayor que ${vr} y menor que ${vy}` : `mayor que ${vy} y menor que ${vr}`;
+    const [menor, mayor] = sentido === "derecha" ? [vr, vy] : [vy, vr];
+    const entre = tr(`mayor que ${menor} y menor que ${mayor}`, `larger than ${menor} and smaller than ${mayor}`);
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r), t2: nombre(s, t2) }), cambio: ["t2"], t2: t2s, flecha: `${r}:${O}`, hueco: t2 == null ? { padre: r, lado: O } : null });
     paso(C, 3, t2 == null
-      ? `t2 = ${R}->${O}, que es nullptr: no hay subárbol en el medio.`
-      : `t2 = ${R}->${O}: el subárbol del ${val(s, t2)} es ${entre}. Es el único que va a cambiar de padre.`);
+      ? tr(`t2 = ${R}->${O}, que es nullptr: no hay subárbol en el medio.`, `t2 = ${R}->${ident(O)}, which is nullptr: there's no subtree in the middle.`)
+      : tr(`t2 = ${R}->${O}: el subárbol del ${val(s, t2)} es ${entre}. Es el único que va a cambiar de padre.`,
+        `t2 = ${R}->${ident(O)}: the subtree of ${val(s, t2)} is ${entre}. It's the only one that will change parent.`));
 
     s.nodos[r][O] = y;
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r), t2: nombre(s, t2) }), t2: t2s, flecha: `${r}:${O}`, apuntado: `${r}:${O}`, activo: y });
-    paso(C, 4, `${R}->${O} = ${P}: el ${vr} ahora apunta al ${vy}. Por un momento se apuntan entre los dos; la línea siguiente lo arregla.`);
+    paso(C, 4, tr(`${R}->${O} = ${P}: el ${vr} ahora apunta al ${vy}. Por un momento se apuntan entre los dos; la línea siguiente lo arregla.`,
+      `${R}->${ident(O)} = ${P}: ${vr} now points to ${vy}. For a moment they point to each other; the next line fixes it.`));
 
     s.nodos[y][S] = t2;
     delete s.congelado;
     s.sube = { viejo: y, nuevo: r };
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r), t2: nombre(s, t2) }), t2: t2s, flecha: t2 == null ? null : `${y}:${S}`, apuntado: `${y}:${S}`, activo: r });
     paso(C, 5, t2 == null
-      ? `${P}->${S} = t2 (nullptr). Listo: el ${vr} quedó arriba del ${vy}. Fíjate que nadie se movió a los lados: el inorden es el mismo.`
-      : `${P}->${S} = t2: el ${val(s, t2)} cambia de padre. El ${vr} quedó arriba del ${vy} y nadie se movió a los lados: el inorden es el mismo.`);
+      ? tr(`${P}->${S} = t2 (nullptr). Listo: el ${vr} quedó arriba del ${vy}. Fíjate que nadie se movió a los lados: el inorden es el mismo.`,
+        `${P}->${ident(S)} = t2 (nullptr). Done: ${vr} ended up above ${vy}. Notice that nobody moved sideways: the inorder is the same.`)
+      : tr(`${P}->${S} = t2: el ${val(s, t2)} cambia de padre. El ${vr} quedó arriba del ${vy} y nadie se movió a los lados: el inorden es el mismo.`,
+        `${P}->${ident(S)} = t2: ${val(s, t2)} changes parent. ${vr} ended up above ${vy} and nobody moved sideways: the inorder is the same.`));
 
     const hy = s.nodos[y].h;
     recalcular(s, y);
     s.fbOcultos = [r];
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r) }), cambioH: [y], activo: y });
-    paso(C, 6, `actualizarAltura(${P}): primero el ${vy}, que ahora está abajo. ${hy === s.nodos[y].h ? `Sigue en ${hy}.` : `Su altura pasa de ${hy} a ${s.nodos[y].h}.`}`);
+    paso(C, 6, tr(`actualizarAltura(${P}): primero el ${vy}, que ahora está abajo. ${hy === s.nodos[y].h ? `Sigue en ${hy}.` : `Su altura pasa de ${hy} a ${s.nodos[y].h}.`}`,
+      `updateHeight(${P}): first ${vy}, which is now below. ${hy === s.nodos[y].h ? `It stays at ${hy}.` : `Its height goes from ${hy} to ${s.nodos[y].h}.`}`));
 
     const hr = s.nodos[r].h;
     recalcular(s, r);
     delete s.fbOcultos;
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r) }), cambioH: [r], activo: r });
-    paso(C, 7, `actualizarAltura(${R}): después el ${vr}, que usa la altura nueva del ${vy}. ${hr === s.nodos[r].h ? `Sigue en ${hr}.` : `Pasa de ${hr} a ${s.nodos[r].h}.`}`);
+    paso(C, 7, tr(`actualizarAltura(${R}): después el ${vr}, que usa la altura nueva del ${vy}. ${hr === s.nodos[r].h ? `Sigue en ${hr}.` : `Pasa de ${hr} a ${s.nodos[r].h}.`}`,
+      `updateHeight(${R}): then ${vr}, which uses ${vy}'s new height. ${hr === s.nodos[r].h ? `It stays at ${hr}.` : `It goes from ${hr} to ${s.nodos[r].h}.`}`));
 
     let quien = "";
     if (engancha) quien = enganchar(s, y, r);
     ver(s, ctx, { vars: vars({ [R]: nombre(s, r) }), salida: vr, encontrado: r, flecha: engancha ? (quien === "raiz" ? "raiz" : null) : null });
     paso(C, 8, engancha
-      ? `return ${R}: devuelve el ${vr}, la raíz nueva de este subárbol, y quien llamó lo engancha (${quien === "raiz" ? "raiz" : `${quien}`} apunta al ${vr}). Solo cambiaron 3 punteros: O(1).`
-      : `return ${R}: devuelve el ${vr}, la raíz nueva de este subárbol. Quien llamó todavía apunta al ${vy}: lo arregla con lo que devuelve.`);
+      ? tr(`return ${R}: devuelve el ${vr}, la raíz nueva de este subárbol, y quien llamó lo engancha (${quien === "raiz" ? "raiz" : `${quien}`} apunta al ${vr}). Solo cambiaron 3 punteros: O(1).`,
+        `return ${R}: it returns ${vr}, the new root of this subtree, and the caller hooks it in (${quien === "raiz" ? "root" : quien} points to ${vr}). Only 3 pointers changed: O(1).`)
+      : tr(`return ${R}: devuelve el ${vr}, la raíz nueva de este subárbol. Quien llamó todavía apunta al ${vy}: lo arregla con lo que devuelve.`,
+        `return ${R}: it returns ${vr}, the new root of this subtree. The caller still points to ${vy}: it fixes that with what's returned.`));
     ctx.pila.pop();
     return r;
   }
@@ -472,14 +648,14 @@
   function animarRebalancear(s, id, paso, ctx, engancha) {
     const C = "rebalancear";
     const n = s.nodos[id];
-    ctx.pila.push(`rebalancear(${n.v})`);
+    ctx.pila.push(`${nombreF("rebalancear")}(${n.v})`);
     s.ptrs = { nodo: id };
     const h0 = n.h;
     recalcular(s, id);
     ver(s, ctx, { vars: { nodo: nombre(s, id) }, activo: id, cambioH: [id] });
     paso(C, 2, h0 === n.h
-      ? `actualizarAltura(nodo): el ${n.v} sigue con altura ${n.h} (1 + la mayor de sus hijos).`
-      : `actualizarAltura(nodo): el ${n.v} pasa de altura ${h0} a ${n.h} (1 + la mayor de sus hijos).`);
+      ? tr(`actualizarAltura(nodo): el ${n.v} sigue con altura ${n.h} (1 + la mayor de sus hijos).`, `updateHeight(node): ${n.v} keeps height ${n.h} (1 + the larger of its children's).`)
+      : tr(`actualizarAltura(nodo): el ${n.v} pasa de altura ${h0} a ${n.h} (1 + la mayor de sus hijos).`, `updateHeight(node): ${n.v} goes from height ${h0} to ${n.h} (1 + the larger of its children's).`));
 
     const b = balanceDe(s, id);
     // En el orden de la resta de factorBalance.
@@ -487,14 +663,15 @@
     ver(s, ctx, { vars: { nodo: nombre(s, id), balance: signo(b) }, cambio: ["balance"], activo: id, reglas, fbNuevo: id });
     const desbalanceado = Math.abs(b) > 1;
     if (!desbalanceado) {
-      paso(C, 3, `balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}: está entre −1 y +1.`);
+      paso(C, 3, tr(`balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}: está entre −1 y +1.`, `balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}: it's between −1 and +1.`));
       ver(s, ctx, { vars: { nodo: nombre(s, id), balance: signo(b) }, salida: n.v, encontrado: id });
-      paso(C, 16, `No hace falta rotar: devuelve el mismo nodo, el ${n.v}.`, engancha ? "exito" : "");
+      paso(C, 16, tr(`No hace falta rotar: devuelve el mismo nodo, el ${n.v}.`, `There's no need to rotate: it returns the same node, ${n.v}.`), engancha ? "exito" : "");
       ctx.pila.pop();
       return id;
     }
     const izq = cargaIzq(s, id) > 0;
-    paso(C, 3, `balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}. ¡Se pasó! El lado ${izq ? "izquierdo" : "derecho"} es 2 niveles más alto.`, "error");
+    paso(C, 3, tr(`balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}. ¡Se pasó! El lado ${izq ? "izquierdo" : "derecho"} es 2 niveles más alto.`,
+      `balance = ${reglas[0].h} − ${reglas[1].h} = ${signo(b)}. It went past! The ${izq ? "left" : "right"} side is 2 levels taller.`), "error");
 
     const S = izq ? "izq" : "der";
     const hijo = n[S];
@@ -503,12 +680,15 @@
     const doble = izq ? cargaIzq(s, hijo) < 0 : cargaIzq(s, hijo) > 0;
     const caso = izq ? (doble ? "izquierda-derecha" : "izquierda-izquierda") : (doble ? "derecha-izquierda" : "derecha-derecha");
     ver(s, ctx, { vars: { nodo: nombre(s, id), balance: signo(b) }, activo: id, caso });
-    paso(C, izq ? 4 : 10, `balance ${condicionCargado(izq)}: cargado a la ${lado(izq)}. Hay que subir a su hijo ${izq ? "izquierdo" : "derecho"}, el ${val(s, hijo)}.`);
+    paso(C, izq ? 4 : 10, tr(`balance ${condicionCargado(izq)}: cargado a la ${lado(izq)}. Hay que subir a su hijo ${izq ? "izquierdo" : "derecho"}, el ${val(s, hijo)}.`,
+      `balance ${condicionCargado(izq)}: heavy on the ${lado(izq)}. Its ${izq ? "left" : "right"} child, ${val(s, hijo)}, has to move up.`));
 
     ver(s, ctx, { vars: { nodo: nombre(s, id), balance: signo(b) }, activo: hijo, fbNuevo: hijo, flecha: `${id}:${S}`, caso });
     paso(C, izq ? 5 : 11, doble
-      ? `factorBalance(nodo->${S}) = ${signo(bh)}: el ${val(s, hijo)} está cargado hacia adentro, en zigzag (caso ${caso}). Si subiera así, el zigzag quedaría del otro lado: primero hay que enderezarlo.`
-      : `factorBalance(nodo->${S}) = ${signo(bh)}: el ${val(s, hijo)} está cargado hacia el mismo lado, en línea recta (caso ${caso}). Basta una rotación.`);
+      ? tr(`factorBalance(nodo->${S}) = ${signo(bh)}: el ${val(s, hijo)} está cargado hacia adentro, en zigzag (caso ${caso}). Si subiera así, el zigzag quedaría del otro lado: primero hay que enderezarlo.`,
+        `balanceFactor(node->${ident(S)}) = ${signo(bh)}: ${val(s, hijo)} is heavy toward the inside, in a zigzag (${nombreCaso(caso)} case). If it moved up like this, the zigzag would end up on the other side: first it has to be straightened.`)
+      : tr(`factorBalance(nodo->${S}) = ${signo(bh)}: el ${val(s, hijo)} está cargado hacia el mismo lado, en línea recta (caso ${caso}). Basta una rotación.`,
+        `balanceFactor(node->${ident(S)}) = ${signo(bh)}: ${val(s, hijo)} is heavy toward the same side, in a straight line (${nombreCaso(caso)} case). One rotation is enough.`));
 
     if (doble) {
       const r1 = animarRotacion(s, hijo, izq ? "izquierda" : "derecha", paso, ctx, false);
@@ -516,12 +696,14 @@
       delete s.sube;
       s.ptrs = { nodo: id };
       ver(s, ctx, { vars: { nodo: nombre(s, id) }, flecha: `${id}:${S}`, apuntado: `${id}:${S}`, activo: r1, caso });
-      paso(C, izq ? 6 : 12, `nodo->${S} = el ${val(s, r1)}: el zigzag quedó en línea recta. Ahora es un caso ${izq ? "izquierda-izquierda" : "derecha-derecha"}.`);
+      paso(C, izq ? 6 : 12, tr(`nodo->${S} = el ${val(s, r1)}: el zigzag quedó en línea recta. Ahora es un caso ${izq ? "izquierda-izquierda" : "derecha-derecha"}.`,
+        `node->${ident(S)} = ${val(s, r1)}: the zigzag became a straight line. Now it's a ${izq ? "left-left" : "right-right"} case.`));
     }
 
     s.ptrs = { nodo: id };
     ver(s, ctx, { vars: { nodo: nombre(s, id) }, activo: id, flecha: `${id}:${S}`, caso });
-    paso(C, izq ? 8 : 14, `return ${izq ? "rotarDerecha" : "rotarIzquierda"}(nodo): el ${val(s, n[S])} sube y el ${n.v} baja a su ${lado(!izq)}.`);
+    paso(C, izq ? 8 : 14, tr(`return ${izq ? "rotarDerecha" : "rotarIzquierda"}(nodo): el ${val(s, n[S])} sube y el ${n.v} baja a su ${lado(!izq)}.`,
+      `return ${izq ? "rotateRight" : "rotateLeft"}(node): ${val(s, n[S])} moves up and ${n.v} moves down to its ${lado(!izq)}.`));
     const r = animarRotacion(s, id, izq ? "derecha" : "izquierda", paso, ctx, false);
 
     let quien = "";
@@ -529,8 +711,10 @@
     s.ptrs = { nodo: id };
     ver(s, ctx, { vars: { nodo: nombre(s, id) }, salida: val(s, r), encontrado: r, flecha: quien === "raiz" ? "raiz" : null, caso });
     paso(C, izq ? 8 : 14, engancha
-      ? `rebalancear devuelve el ${val(s, r)} y ${quien === "raiz" ? "raiz" : quien} apunta a él. ${doble ? "Dos rotaciones" : "Una rotación"} y todos quedaron entre −1 y +1.`
-      : `rebalancear devuelve el ${val(s, r)}, la raíz nueva de este subárbol: ${doble ? "dos rotaciones" : "una rotación"} y todos quedaron entre −1 y +1.`, engancha ? "exito" : "");
+      ? tr(`rebalancear devuelve el ${val(s, r)} y ${quien === "raiz" ? "raiz" : quien} apunta a él. ${doble ? "Dos rotaciones" : "Una rotación"} y todos quedaron entre −1 y +1.`,
+        `rebalance returns ${val(s, r)} and ${quien === "raiz" ? "root" : quien} points to it. ${doble ? "Two rotations" : "One rotation"} and all of them ended up between −1 and +1.`)
+      : tr(`rebalancear devuelve el ${val(s, r)}, la raíz nueva de este subárbol: ${doble ? "dos rotaciones" : "una rotación"} y todos quedaron entre −1 y +1.`,
+        `rebalance returns ${val(s, r)}, the new root of this subtree: ${doble ? "two rotations" : "one rotation"} and all of them ended up between −1 and +1.`), engancha ? "exito" : "");
     ctx.pila.pop();
     return r;
   }
@@ -541,7 +725,8 @@
 
   function limite(s, clave, linea, paso) {
     ver(s, null, { error: true });
-    paso(clave, linea, `Para que quepa en pantalla, el árbol llega hasta ${MAXIMO} nodos. Elimina alguno o pulsa Reiniciar.`, "error");
+    paso(clave, linea, tr(`Para que quepa en pantalla, el árbol llega hasta ${MAXIMO} nodos. Elimina alguno o pulsa Reiniciar.`,
+      `So that it fits on screen, the tree goes up to ${MAXIMO} nodes. Remove some or press Reset.`), "error");
   }
 
   // Lo que hacen insertarEn y eliminarDe al final: return rebalancear(nodo).
@@ -555,44 +740,48 @@
       recalcular(s, id);
       s.ptrs = { nodo: id };
       ver(s, ctx, { nivel, vars: vars(), activo: id, cambioH: [id], fbNuevo: id });
-      paso(C, linea, `return rebalancear(nodo): el ${n.v} ${h0 === hNueva ? `sigue con altura ${hNueva}` : `pasa de altura ${h0} a ${hNueva}`} y su balance es ${signo(b)}. No hay que rotar.${h0 === hNueva ? " Como su altura no cambió, más arriba nadie cambiará." : ""}`);
+      paso(C, linea, tr(`return rebalancear(nodo): el ${n.v} ${h0 === hNueva ? `sigue con altura ${hNueva}` : `pasa de altura ${h0} a ${hNueva}`} y su balance es ${signo(b)}. No hay que rotar.${h0 === hNueva ? " Como su altura no cambió, más arriba nadie cambiará." : ""}`,
+        `return rebalance(node): ${n.v} ${h0 === hNueva ? `keeps height ${hNueva}` : `goes from height ${h0} to ${hNueva}`} and its balance is ${signo(b)}. No rotation needed.${h0 === hNueva ? " Since its height didn't change, nothing further up will change." : ""}`));
       ctx.pila.pop();
       return id;
     }
     const r = animarRebalancear(s, id, paso, ctx, false);
     s.ptrs = { nodo: id };
     ver(s, ctx, { nivel, vars: vars(), activo: r });
-    paso(C, linea, `rebalancear devolvió el ${val(s, r)}: esta llamada lo devuelve a quien la llamó.`);
+    paso(C, linea, tr(`rebalancear devolvió el ${val(s, r)}: esta llamada lo devuelve a quien la llamó.`, `rebalance returned ${val(s, r)}: this call returns it to its caller.`));
     ctx.pila.pop();
     return r;
   }
 
   function recInsertar(s, id, valor, padre, l, nivel, ctx, paso) {
     const C = "insertarEn";
-    ctx.pila.push(`insertarEn(${id == null ? "nullptr" : val(s, id)})`);
+    ctx.pila.push(`${nombreF("insertarEn")}(${id == null ? "nullptr" : val(s, id)})`);
     s.ptrs = { nodo: id };
     const vars = () => ({ valor, nodo: nombre(s, id) });
     if (id == null) {
       ver(s, ctx, { nivel, vars: vars(), hueco: padre == null ? { raiz: true } : { padre, lado: l } });
-      paso(C, 2, `nodo es nullptr: aquí va el ${valor}.`);
+      paso(C, 2, tr(`nodo es nullptr: aquí va el ${valor}.`, `node is nullptr: ${valor} goes here.`));
       const nuevo = nuevoNodo(s, valor);
       s.nodos[nuevo].colgar = { padre, lado: l };
       s.ptrs = { nuevo };
       ver(s, ctx, { nivel, vars: vars(), nuevo, fbNuevo: nuevo });
-      paso(C, 4, `tamano++ y return new Nodo(${valor}): nace con altura 1 y sin hijos. Todavía nadie lo apunta: lo engancha quien llamó, con lo que devuelve.`);
+      paso(C, 4, tr(`tamano++ y return new Nodo(${valor}): nace con altura 1 y sin hijos. Todavía nadie lo apunta: lo engancha quien llamó, con lo que devuelve.`,
+        `count++ and return new Node(${valor}): it's born with height 1 and no children. Nobody points to it yet: the caller hooks it in, with what's returned.`));
       ctx.pila.pop();
       return nuevo;
     }
     const n = s.nodos[id];
     if (valor === n.v) {
       ver(s, ctx, { nivel, vars: vars(), encontrado: id, error: true });
-      paso(C, 11, `${valor} == ${n.v}: ya está. return nodo, sin cambiar nada (no se aceptan repetidos, como std::set).`, "error");
+      paso(C, 11, tr(`${valor} == ${n.v}: ya está. return nodo, sin cambiar nada (no se aceptan repetidos, como std::set).`,
+        `${valor} == ${n.v}: it's already there. return node, without changing anything (duplicates aren't accepted, like std::set).`), "error");
       ctx.pila.pop();
       return id;
     }
     const S = valor < n.v ? "izq" : "der";
     ver(s, ctx, { nivel, vars: vars(), activo: id, flecha: `${id}:${S}` });
-    paso(C, S === "izq" ? 7 : 9, `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: baja por la ${lado(S === "izq")}. El ${n.v} queda esperando: al volver revisará su balance.`);
+    paso(C, S === "izq" ? 7 : 9, tr(`${valor} ${S === "izq" ? "<" : ">"} ${n.v}: baja por la ${lado(S === "izq")}. El ${n.v} queda esperando: al volver revisará su balance.`,
+      `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: it goes down the ${lado(S === "izq")}. ${n.v} is left waiting: on the way back it will check its balance.`));
     ctx.enPila.push(id);
     const r = recInsertar(s, n[S], valor, id, S, nivel + 1, ctx, paso);
     ctx.enPila.pop();
@@ -604,8 +793,9 @@
       delete s.sube;
       ver(s, ctx, { nivel, vars: vars(), activo: id, flecha: `${id}:${S}`, apuntado: `${id}:${S}` });
       paso(C, S === "izq" ? 7 : 9, eraNuevo
-        ? `nodo->${S} = el nodo nuevo: el ${n.v} lo engancha como hoja.`
-        : `nodo->${S} = el ${val(s, r)}: abajo hubo una rotación, y el ${n.v} apunta a la raíz nueva de ese subárbol.`);
+        ? tr(`nodo->${S} = el nodo nuevo: el ${n.v} lo engancha como hoja.`, `node->${ident(S)} = the new node: ${n.v} hooks it in as a leaf.`)
+        : tr(`nodo->${S} = el ${val(s, r)}: abajo hubo una rotación, y el ${n.v} apunta a la raíz nueva de ese subárbol.`,
+          `node->${ident(S)} = ${val(s, r)}: there was a rotation below, and ${n.v} points to the new root of that subtree.`));
     }
     return alVolver(s, id, C, 13, nivel, ctx, paso, vars);
   }
@@ -616,11 +806,12 @@
       limite(s, "insertar", 3, paso);
       return;
     }
-    const ctx = nuevoCtx(`insertar(${valor})`);
+    const ctx = nuevoCtx(`${nombreF("insertar")}(${valor})`);
     const antes = cantidad(s);
     s.ptrs = {};
     ver(s, ctx, { vars: { valor, antes }, flecha: "raiz" });
-    paso("insertar", 3, `raiz = insertarEn(raiz, ${valor}): la recursión baja desde la raíz y, al volver, devuelve la raíz (quizás nueva) del árbol.`);
+    paso("insertar", 3, tr(`raiz = insertarEn(raiz, ${valor}): la recursión baja desde la raíz y, al volver, devuelve la raíz (quizás nueva) del árbol.`,
+      `root = insertInto(root, ${valor}): the recursion goes down from the root and, on the way back, returns the (maybe new) root of the tree.`));
     const r = recInsertar(s, s.raiz, valor, null, null, 1, ctx, paso);
     const cambio = r !== s.raiz;
     if (s.nodos[r].colgar) delete s.nodos[r].colgar;
@@ -629,13 +820,15 @@
     s.ptrs = {};
     ver(s, ctx, { vars: { valor, antes }, flecha: "raiz", apuntadoRaiz: true });
     paso("insertar", 3, cambio
-      ? `De vuelta en insertar: raiz = el ${val(s, r)}. ${antes === 0 ? "Es el primer nodo." : "Hubo una rotación en la raíz: la raíz cambió."}`
-      : `De vuelta en insertar: raiz sigue siendo el ${val(s, r)}.`);
+      ? tr(`De vuelta en insertar: raiz = el ${val(s, r)}. ${antes === 0 ? "Es el primer nodo." : "Hubo una rotación en la raíz: la raíz cambió."}`,
+        `Back in insert: root = ${val(s, r)}. ${antes === 0 ? "It's the first node." : "There was a rotation at the root: the root changed."}`)
+      : tr(`De vuelta en insertar: raiz sigue siendo el ${val(s, r)}.`, `Back in insert: root is still ${val(s, r)}.`));
     const ok = cantidad(s) > antes;
     ver(s, ctx, { vars: { cantidad: cantidad(s), altura: alt(s, s.raiz) }, salida: ok ? "true" : "false", error: !ok });
     paso("insertar", 4, ok
-      ? `tamano > antes: devuelve true. ${cantidad(s)} nodos y altura ${alt(s, s.raiz)}; inorden: ${inordenDirecto(s).join(", ")}.`
-      : `tamano no cambió: el ${valor} ya estaba. Devuelve false.`, ok ? "exito" : "error");
+      ? tr(`tamano > antes: devuelve true. ${cantidad(s)} nodos y altura ${alt(s, s.raiz)}; inorden: ${inordenDirecto(s).join(", ")}.`,
+        `count > before: it returns true. ${cantidad(s)} nodes and height ${alt(s, s.raiz)}; inorder: ${inordenDirecto(s).join(", ")}.`)
+      : tr(`tamano no cambió: el ${valor} ya estaba. Devuelve false.`, `count didn't change: ${valor} was already there. It returns false.`), ok ? "exito" : "error");
   }
 
   // Inserta de un paso (y rota en otro): para armar árboles grandes rápido.
@@ -643,7 +836,7 @@
     const C = "insertar";
     if (buscarDirecto(s, valor) != null) {
       ver(s, null, { error: true });
-      paso(C, 4, `insertar(${valor}): ya estaba, devuelve false.`, "error");
+      paso(C, 4, tr(`insertar(${valor}): ya estaba, devuelve false.`, `insert(${valor}): it was already there, it returns false.`), "error");
       return;
     }
     if (cantidad(s) >= MAXIMO) {
@@ -658,8 +851,10 @@
     const info = () => ({ cantidad: cantidad(s), altura: alt(s, s.raiz) });
     ver(s, null, { vars: info(), nuevo: id, fbNuevo: malo || id });
     paso(C, 3, malo
-      ? `insertar(${valor}): baja hasta un nullptr y se cuelga como hoja. Al volver, el ${val(s, malo)} queda en ${signo(balanceDe(s, malo))}.`
-      : `insertar(${valor}): baja hasta un nullptr y se cuelga como hoja. Al volver, todos siguen entre −1 y +1.`);
+      ? tr(`insertar(${valor}): baja hasta un nullptr y se cuelga como hoja. Al volver, el ${val(s, malo)} queda en ${signo(balanceDe(s, malo))}.`,
+        `insert(${valor}): it goes down to a nullptr and hangs as a leaf. On the way back, ${val(s, malo)} ends up at ${signo(balanceDe(s, malo))}.`)
+      : tr(`insertar(${valor}): baja hasta un nullptr y se cuelga como hoja. Al volver, todos siguen entre −1 y +1.`,
+        `insert(${valor}): it goes down to a nullptr and hangs as a leaf. On the way back, all of them are still between −1 and +1.`));
     if (!malo) return;
     const vm = val(s, malo);
     const { padre, lado: l } = padreDe(s, malo);
@@ -670,7 +865,8 @@
     for (let k = camino.indexOf(malo) - 1; k >= 0; k--) recalcular(s, camino[k]);
     const doble = casos[0] === "izquierda-derecha" || casos[0] === "derecha-izquierda";
     ver(s, null, { vars: info(), encontrado: r, caso: casos[0] });
-    paso(C, 3, `rebalancear(${vm}): caso ${casos[0]}, ${doble ? "dos rotaciones" : "una rotación"} y el ${val(s, r)} sube a su lugar. Altura ${alt(s, s.raiz)}.`);
+    paso(C, 3, tr(`rebalancear(${vm}): caso ${casos[0]}, ${doble ? "dos rotaciones" : "una rotación"} y el ${val(s, r)} sube a su lugar. Altura ${alt(s, s.raiz)}.`,
+      `rebalance(${vm}): ${nombreCaso(casos[0])} case, ${doble ? "two rotations" : "one rotation"} and ${val(s, r)} moves up to its place. Height ${alt(s, s.raiz)}.`));
   }
 
   // ------------------------------------------------------------------
@@ -679,12 +875,12 @@
 
   function recEliminar(s, id, valor, padre, l, nivel, ctx, paso) {
     const C = "eliminarDe";
-    ctx.pila.push(`eliminarDe(${id == null ? "nullptr" : val(s, id)})`);
+    ctx.pila.push(`${nombreF("eliminarDe")}(${id == null ? "nullptr" : val(s, id)})`);
     s.ptrs = { nodo: id };
     const vars = (extra) => Object.assign({ valor, nodo: nombre(s, id) }, extra);
     if (id == null) {
       ver(s, ctx, { nivel, vars: vars(), hueco: padre == null ? { raiz: true, malo: true } : { padre, lado: l, malo: true }, error: true });
-      paso(C, 3, `nodo es nullptr: el ${valor} no está. Devuelve nullptr (lo mismo que había) y nada cambia.`, "error");
+      paso(C, 3, tr(`nodo es nullptr: el ${valor} no está. Devuelve nullptr (lo mismo que había) y nada cambia.`, `node is nullptr: ${valor} isn't there. It returns nullptr (the same as before) and nothing changes.`), "error");
       ctx.pila.pop();
       return null;
     }
@@ -692,7 +888,8 @@
     if (valor !== n.v) {
       const S = valor < n.v ? "izq" : "der";
       ver(s, ctx, { nivel, vars: vars(), activo: id, flecha: `${id}:${S}` });
-      paso(C, S === "izq" ? 6 : 8, `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: si está, está a la ${lado(S === "izq")}. El ${n.v} queda esperando para rebalancearse al volver.`);
+      paso(C, S === "izq" ? 6 : 8, tr(`${valor} ${S === "izq" ? "<" : ">"} ${n.v}: si está, está a la ${lado(S === "izq")}. El ${n.v} queda esperando para rebalancearse al volver.`,
+        `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: if it's there, it's to the ${lado(S === "izq")}. ${n.v} is left waiting to be rebalanced on the way back.`));
       ctx.enPila.push(id);
       const r = recEliminar(s, n[S], valor, id, S, nivel + 1, ctx, paso);
       ctx.enPila.pop();
@@ -704,10 +901,11 @@
         delete s.sube;
         ver(s, ctx, { nivel, vars: vars(), activo: id, flecha: r == null ? null : `${id}:${S}`, apuntado: `${id}:${S}` });
         paso(C, S === "izq" ? 6 : 8, r == null
-          ? `nodo->${S} = nullptr: el ${n.v} deja de apuntar a la memoria liberada.`
+          ? tr(`nodo->${S} = nullptr: el ${n.v} deja de apuntar a la memoria liberada.`, `node->${ident(S)} = nullptr: ${n.v} stops pointing to the freed memory.`)
           : borrado
-            ? `nodo->${S} = el ${val(s, r)}: el ${n.v} apunta al hijo que sube en lugar del nodo borrado.`
-            : `nodo->${S} = el ${val(s, r)}: abajo hubo una rotación, y el ${n.v} apunta a la raíz nueva de ese subárbol.`);
+            ? tr(`nodo->${S} = el ${val(s, r)}: el ${n.v} apunta al hijo que sube en lugar del nodo borrado.`, `node->${ident(S)} = ${val(s, r)}: ${n.v} points to the child that moves up instead of the deleted node.`)
+            : tr(`nodo->${S} = el ${val(s, r)}: abajo hubo una rotación, y el ${n.v} apunta a la raíz nueva de ese subárbol.`,
+              `node->${ident(S)} = ${val(s, r)}: there was a rotation below, and ${n.v} points to the new root of that subtree.`));
       }
       return alVolver(s, id, C, 22, nivel, ctx, paso, vars);
     }
@@ -716,15 +914,17 @@
       s.ptrs = { nodo: id, hijo };
       ver(s, ctx, { nivel, vars: vars({ hijo: nombre(s, hijo) }), cambio: ["hijo"], condenado: id, activo: hijo, hueco: hijo == null ? { padre: id, lado: "der" } : null });
       paso(C, 10, hijo == null
-        ? `¡Encontrado! El ${valor} es una hoja: hijo = nullptr.`
-        : `¡Encontrado! El ${valor} tiene un solo hijo: hijo = el ${val(s, hijo)}, que subirá a su lugar con todo su subárbol.`);
+        ? tr(`¡Encontrado! El ${valor} es una hoja: hijo = nullptr.`, `Found! ${valor} is a leaf: child = nullptr.`)
+        : tr(`¡Encontrado! El ${valor} tiene un solo hijo: hijo = el ${val(s, hijo)}, que subirá a su lugar con todo su subárbol.`,
+          `Found! ${valor} has a single child: child = ${val(s, hijo)}, which will move up to its place with its whole subtree.`));
       s.congelado = posiciones(s).pos; // el dibujo queda quieto hasta que el padre se entere
       delete s.nodos[id];
       s.ptrs = { hijo };
       ver(s, ctx, { nivel, vars: vars({ hijo: nombre(s, hijo) }), activo: hijo });
-      paso(C, 11, `delete nodo: se libera su memoria. ${padre == null ? "raiz" : `El ${val(s, padre)}`} todavía apunta ahí (un puntero colgante): lo arregla con lo que devuelve esta llamada.`);
+      paso(C, 11, tr(`delete nodo: se libera su memoria. ${padre == null ? "raiz" : `El ${val(s, padre)}`} todavía apunta ahí (un puntero colgante): lo arregla con lo que devuelve esta llamada.`,
+        `delete node: its memory is freed. ${padre == null ? "root" : val(s, padre)} still points there (a dangling pointer): it fixes that with what this call returns.`));
       ver(s, ctx, { nivel, vars: vars({ hijo: nombre(s, hijo) }), activo: hijo, salida: hijo == null ? "nullptr" : val(s, hijo) });
-      paso(C, 13, `tamano-- y return hijo: devuelve ${hijo == null ? "nullptr" : `el ${val(s, hijo)}`}.`);
+      paso(C, 13, tr(`tamano-- y return hijo: devuelve ${hijo == null ? "nullptr" : `el ${val(s, hijo)}`}.`, `count-- and return child: it returns ${hijo == null ? "nullptr" : val(s, hijo)}.`));
       ctx.pila.pop();
       return hijo;
     }
@@ -734,7 +934,8 @@
     s.ptrs = { nodo: id, sucesor: suc };
     const varsSuc = () => vars({ sucesor: nombre(s, suc) });
     ver(s, ctx, { nivel, vars: varsSuc(), cambio: ["sucesor"], encontrado: id, activo: suc, flecha: `${id}:der` });
-    paso(C, 15, `¡Encontrado! El ${valor} tiene dos hijos: lo reemplaza su sucesor, el menor del subárbol derecho. sucesor = nodo->der.`);
+    paso(C, 15, tr(`¡Encontrado! El ${valor} tiene dos hijos: lo reemplaza su sucesor, el menor del subárbol derecho. sucesor = nodo->der.`,
+      `Found! ${valor} has two children: its successor, the smallest in the right subtree, replaces it. successor = node->right.`));
     let vueltas = 0;
     while (s.nodos[suc].izq != null) {
       const antes = suc;
@@ -742,14 +943,16 @@
       vueltas++;
       s.ptrs.sucesor = suc;
       ver(s, ctx, { nivel, vars: varsSuc(), cambio: ["sucesor"], activo: suc, flecha: `${antes}:izq`, vueltas: { 16: vueltas } });
-      paso(C, 17, `El ${val(s, antes)} tiene hijo izquierdo, algo todavía menor: sucesor = el ${val(s, suc)}.`);
+      paso(C, 17, tr(`El ${val(s, antes)} tiene hijo izquierdo, algo todavía menor: sucesor = el ${val(s, suc)}.`, `${val(s, antes)} has a left child, something even smaller: successor = ${val(s, suc)}.`));
     }
     const viejo = n.v;
     n.v = s.nodos[suc].v;
     ver(s, ctx, { nivel, vars: varsSuc(), copia: { de: suc, a: id }, activo: id });
-    paso(C, 19, `nodo->valor = sucesor->valor: el ${n.v} se copia donde estaba el ${viejo}. Sigue en orden: es mayor que todo lo de la izquierda y menor que el resto de la derecha.`);
+    paso(C, 19, tr(`nodo->valor = sucesor->valor: el ${n.v} se copia donde estaba el ${viejo}. Sigue en orden: es mayor que todo lo de la izquierda y menor que el resto de la derecha.`,
+      `node->value = successor->value: ${n.v} is copied where ${viejo} was. It's still in order: it's larger than everything on the left and smaller than the rest on the right.`));
     ver(s, ctx, { nivel, vars: varsSuc(), activo: id, condenado: suc, flecha: `${id}:der` });
-    paso(C, 20, `Ahora hay que borrar el ${n.v} repetido de abajo: eliminarDe(nodo->der, ${n.v}). No tiene hijo izquierdo, así que es una hoja o tiene un hijo.`);
+    paso(C, 20, tr(`Ahora hay que borrar el ${n.v} repetido de abajo: eliminarDe(nodo->der, ${n.v}). No tiene hijo izquierdo, así que es una hoja o tiene un hijo.`,
+      `Now the duplicate ${n.v} below has to be deleted: removeFrom(node->right, ${n.v}). It has no left child, so it's a leaf or has one child.`));
     ctx.enPila.push(id);
     const r = recEliminar(s, n.der, n.v, id, "der", nivel + 1, ctx, paso);
     ctx.enPila.pop();
@@ -761,20 +964,21 @@
       delete s.sube;
       ver(s, ctx, { nivel, vars: vars(), activo: id, flecha: r == null ? null : `${id}:der`, apuntado: `${id}:der` });
       paso(C, 20, r == null
-        ? "nodo->der = nullptr: deja de apuntar a la memoria liberada."
+        ? tr("nodo->der = nullptr: deja de apuntar a la memoria liberada.", "node->right = nullptr: it stops pointing to the freed memory.")
         : borrado
-          ? `nodo->der = el ${val(s, r)}: apunta al hijo que subió.`
-          : `nodo->der = el ${val(s, r)}: abajo hubo una rotación.`);
+          ? tr(`nodo->der = el ${val(s, r)}: apunta al hijo que subió.`, `node->right = ${val(s, r)}: it points to the child that moved up.`)
+          : tr(`nodo->der = el ${val(s, r)}: abajo hubo una rotación.`, `node->right = ${val(s, r)}: there was a rotation below.`));
     }
     return alVolver(s, id, C, 22, nivel, ctx, paso, vars);
   }
 
   function animarEliminar(s, valor, paso) {
-    const ctx = nuevoCtx(`eliminar(${valor})`);
+    const ctx = nuevoCtx(`${nombreF("eliminar")}(${valor})`);
     const antes = cantidad(s);
     s.ptrs = {};
     ver(s, ctx, { vars: { valor, antes }, flecha: "raiz" });
-    paso("eliminar", 3, `raiz = eliminarDe(raiz, ${valor}): baja buscando el ${valor} y, al volver, cada nodo del camino se rebalancea.`);
+    paso("eliminar", 3, tr(`raiz = eliminarDe(raiz, ${valor}): baja buscando el ${valor} y, al volver, cada nodo del camino se rebalancea.`,
+      `root = removeFrom(root, ${valor}): it goes down looking for ${valor} and, on the way back, each node on the path is rebalanced.`));
     const r = recEliminar(s, s.raiz, valor, null, null, 1, ctx, paso);
     const cambio = r !== s.raiz;
     s.raiz = r;
@@ -783,15 +987,16 @@
     s.ptrs = {};
     ver(s, ctx, { vars: { valor, antes }, flecha: r == null ? null : "raiz", apuntadoRaiz: true });
     paso("eliminar", 3, !cambio
-      ? `De vuelta en eliminar: raiz sigue siendo ${r == null ? "nullptr" : `el ${val(s, r)}`}.`
+      ? tr(`De vuelta en eliminar: raiz sigue siendo ${r == null ? "nullptr" : `el ${val(s, r)}`}.`, `Back in remove: root is still ${r == null ? "nullptr" : val(s, r)}.`)
       : r == null
-        ? "De vuelta en eliminar: raiz = nullptr. El árbol quedó vacío."
-        : `De vuelta en eliminar: raiz = el ${val(s, r)}. La raíz cambió.`);
+        ? tr("De vuelta en eliminar: raiz = nullptr. El árbol quedó vacío.", "Back in remove: root = nullptr. The tree is now empty.")
+        : tr(`De vuelta en eliminar: raiz = el ${val(s, r)}. La raíz cambió.`, `Back in remove: root = ${val(s, r)}. The root changed.`));
     const ok = cantidad(s) < antes;
     ver(s, ctx, { vars: { cantidad: cantidad(s), altura: alt(s, s.raiz) }, salida: ok ? "true" : "false", error: !ok });
     paso("eliminar", 4, ok
-      ? `tamano < antes: devuelve true. ${cantidad(s)} nodos y altura ${alt(s, s.raiz)}${cantidad(s) ? `; inorden: ${inordenDirecto(s).join(", ")}` : ""}.`
-      : `tamano no cambió: el ${valor} no estaba. Devuelve false.`, ok ? "exito" : "error");
+      ? tr(`tamano < antes: devuelve true. ${cantidad(s)} nodos y altura ${alt(s, s.raiz)}${cantidad(s) ? `; inorden: ${inordenDirecto(s).join(", ")}` : ""}.`,
+        `count < before: it returns true. ${cantidad(s)} nodes and height ${alt(s, s.raiz)}${cantidad(s) ? `; inorder: ${inordenDirecto(s).join(", ")}` : ""}.`)
+      : tr(`tamano no cambió: el ${valor} no estaba. Devuelve false.`, `count didn't change: ${valor} wasn't there. It returns false.`), ok ? "exito" : "error");
   }
 
   // ------------------------------------------------------------------
@@ -806,14 +1011,16 @@
     s.ptrs = { actual };
     const vars = () => ({ valor, actual: nombre(s, actual) });
     ver(s, null, { vars: vars(), flecha: "raiz", activo: actual });
-    paso(C, 2, actual == null ? "actual = raiz, que es nullptr: el árbol está vacío." : `actual = raiz: empezamos en el ${val(s, actual)}.`);
+    paso(C, 2, actual == null ? tr("actual = raiz, que es nullptr: el árbol está vacío.", "current = root, which is nullptr: the tree is empty.")
+      : tr(`actual = raiz: empezamos en el ${val(s, actual)}.`, `current = root: we start at ${val(s, actual)}.`));
     let comparaciones = 0;
     while (actual != null) {
       const n = s.nodos[actual];
       comparaciones++;
       if (valor === n.v) {
         ver(s, null, { vars: vars(), camino, descartados, encontrado: actual, salida: "true" });
-        paso(C, 5, `¡${valor} == ${n.v}! Está. ${comparaciones} comparación(es): como mucho tantas como la altura, ${alt(s, s.raiz)}.`, "exito");
+        paso(C, 5, tr(`¡${valor} == ${n.v}! Está. ${comparaciones} comparación(es): como mucho tantas como la altura, ${alt(s, s.raiz)}.`,
+          `${valor} == ${n.v}! It's there. ${comparaciones} comparison(s): at most as many as the height, ${alt(s, s.raiz)}.`), "exito");
         s.ptrs = {};
         return;
       }
@@ -821,21 +1028,24 @@
       descartados.push(...subarbol(s, n[S === "izq" ? "der" : "izq"]));
       camino.push(actual);
       ver(s, null, { vars: vars(), camino, descartados, activo: actual, flecha: `${actual}:${S}` });
-      paso(C, S === "izq" ? 7 : 9, `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: seguimos por la ${lado(S === "izq")} y el otro subárbol queda descartado.`);
+      paso(C, S === "izq" ? 7 : 9, tr(`${valor} ${S === "izq" ? "<" : ">"} ${n.v}: seguimos por la ${lado(S === "izq")} y el otro subárbol queda descartado.`,
+        `${valor} ${S === "izq" ? "<" : ">"} ${n.v}: we continue to the ${lado(S === "izq")} and the other subtree is discarded.`));
       const padre = actual;
       actual = n[S];
       s.ptrs.actual = actual;
       ver(s, null, { vars: vars(), cambio: ["actual"], camino, descartados, activo: actual, hueco: actual == null ? { padre, lado: S } : null });
-      paso(C, S === "izq" ? 8 : 10, actual == null ? `actual = actual->${S}, que es nullptr.` : `actual = el ${val(s, actual)}.`);
+      paso(C, S === "izq" ? 8 : 10, actual == null ? tr(`actual = actual->${S}, que es nullptr.`, `current = current->${ident(S)}, which is nullptr.`)
+        : tr(`actual = el ${val(s, actual)}.`, `current = ${val(s, actual)}.`));
       if (actual == null) {
         ver(s, null, { vars: vars(), camino, descartados, hueco: { padre, lado: S, malo: true }, salida: "false", error: true });
-        paso(C, 13, `${valor} no está. Bastaron ${comparaciones} comparaciones: el árbol tiene altura ${alt(s, s.raiz)}.`, "error");
+        paso(C, 13, tr(`${valor} no está. Bastaron ${comparaciones} comparaciones: el árbol tiene altura ${alt(s, s.raiz)}.`,
+          `${valor} isn't there. ${comparaciones} comparisons were enough: the tree has height ${alt(s, s.raiz)}.`), "error");
         s.ptrs = {};
         return;
       }
     }
     ver(s, null, { vars: vars(), hueco: { raiz: true, malo: true }, salida: "false", error: true });
-    paso(C, 13, `El árbol está vacío: ${valor} no está.`, "error");
+    paso(C, 13, tr(`El árbol está vacío: ${valor} no está.`, `The tree is empty: ${valor} isn't there.`), "error");
     s.ptrs = {};
   }
 
@@ -891,7 +1101,7 @@
       `<marker id="punta-avl-activa-${n}" class="activa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>` +
       `<marker id="punta-avl-pendiente-${n}" class="pendiente" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>` +
       "</defs>";
-    const raiz = el("div", { class: "abb-raiz" }, el("span", { class: "abb-raiz-nombre", text: "raiz" }), el("span", { class: "ptr" }));
+    const raiz = el("div", { class: "abb-raiz" }, el("span", { class: "abb-raiz-nombre", text: ident("raiz") }), el("span", { class: "ptr" }));
     const hueco = el("div", { class: "abb-hueco", text: "∅" });
     const lienzo = el("div", { class: "lienzo-abb lienzo-avl", "data-n": n }, svg, raiz, hueco);
     escenario.append(el("div", { class: "info-abb", "data-alto-estable": true }), el("div", { class: "marco-abb" }, lienzo));
@@ -1044,13 +1254,13 @@
     const malo = vis.salida === "false" || vis.malo;
     escenario.querySelector(".info-abb").replaceChildren(
       vis.pila && vis.pila.length > 1
-        ? el("div", { class: "pila-llamadas", "aria-label": "Llamadas en curso" },
+        ? el("div", { class: "pila-llamadas", "aria-label": tr("Llamadas en curso", "Calls in progress") },
           vis.pila.flatMap((texto, k) => [k ? "›" : "", el("span", { class: "llamada", text: texto })]))
         : "",
-      DS.variables(vis.vars || { cantidad: cantidad(s), altura: alt(s, s.raiz) }, vis.cambio),
-      vis.caso ? el("span", { class: "abb-caso", text: `caso ${vis.caso}` }) : "",
+      DS.variables(traducirVars(vis.vars || { cantidad: cantidad(s), altura: alt(s, s.raiz) }), (vis.cambio || []).map(ident)),
+      vis.caso ? el("span", { class: "abb-caso", text: tr(`caso ${vis.caso}`, `${nombreCaso(vis.caso)} case`) }) : "",
       vis.salida != null
-        ? el("div", { class: "salida-valor" }, "devuelve", el("div", { class: `celda ${malo ? "error" : "encontrada"}`, text: vis.salida }))
+        ? el("div", { class: "salida-valor" }, tr("devuelve", "returns"), el("div", { class: `celda ${malo ? "error" : "encontrada"}`, text: vis.salida }))
         : "");
 
     // La variable raiz, a la izquierda.
@@ -1076,7 +1286,7 @@
       let clase = "anodo avl";
       if (!caja) {
         caja = el("div", { class: "anodo avl", "data-id": id },
-          el("span", { class: "valor" }), el("span", { class: "alt", title: "altura guardada en el nodo" }),
+          el("span", { class: "valor" }), el("span", { class: "alt", title: tr("altura guardada en el nodo", "height stored in the node") }),
           el("span", { class: "ptr izq" }), el("span", { class: "ptr der" }),
           el("span", { class: "avl-fb" }));
         caja.style.left = `${p.x}px`;
@@ -1117,7 +1327,7 @@
         fb.classList.add("cambia");
       }
       fb.textContent = texto;
-      fb.title = `factor de balance: ${formula()}`;
+      fb.title = `${tr("factor de balance", "balance factor")}: ${formula()}`;
       fb.className = `avl-fb fb-${Math.min(2, Math.abs(b))}${fb.classList.contains("cambia") ? " cambia" : ""}`;
       const visible = (fbVisibles == null || fbVisibles.has(id)) && !(s.fbOcultos || []).includes(id);
       fb.classList.toggle("oculto", !visible);
@@ -1181,7 +1391,7 @@
           marca.style.top = `${y}px`;
           lienzo.append(marca);
         }
-        marca.textContent = `${nombres.join(", ")} ↓`;
+        marca.textContent = `${nombres.map(ident).join(", ")} ↓`;
         marca.style.left = `${x}px`;
         marca.style.top = `${y}px`;
         // Si comparten lugar, solo se ve la primera (que ya lleva todos los nombres).
@@ -1228,60 +1438,62 @@
   // Visualizadores de la lección
   // ------------------------------------------------------------------
 
-  const VALOR = { id: "valor", etiqueta: "Valor", min: 0, max: 99, valor: 50 };
+  const VALOR = { id: "valor", etiqueta: tr("Valor", "Value"), min: 0, max: 99, valor: 50 };
+  const NODO = tr("nodo", "node");
 
+  const conValor = (f) => `${nombreF(f)}(${ident("valor")})`;
   const OPS = {
     factorBalance: {
-      etiqueta: "factorBalance(nodo)",
-      llamada: ({ valor }) => `factorBalance(nodo ${valor})`,
+      etiqueta: `${nombreF("factorBalance")}(${NODO})`,
+      llamada: ({ valor }) => `${nombreF("factorBalance")}(${NODO} ${valor})`,
       usa: ["valor"],
       ejecutar(s, { valor }, paso) { animarFactorBalance(s, valor, paso); },
     },
     rotarDerecha: {
-      etiqueta: "rotarDerecha(y)",
-      llamada: ({ valor }) => `rotarDerecha(nodo ${valor})`,
+      etiqueta: `${nombreF("rotarDerecha")}(y)`,
+      llamada: ({ valor }) => `${nombreF("rotarDerecha")}(${NODO} ${valor})`,
       usa: ["valor"],
       ejecutar(s, { valor }, paso) {
         const id = buscarDirecto(s, valor);
         if (id == null) {
           ver(s, null, { error: true });
-          paso("rotarDerecha", 1, `No hay un nodo con el ${valor}. Elige uno de los valores del árbol.`, "error");
+          paso("rotarDerecha", 1, NO_HAY(valor), "error");
           return;
         }
         animarRotacion(s, id, "derecha", paso, nuevoCtx(""), true);
       },
     },
     rotarIzquierda: {
-      etiqueta: "rotarIzquierda(x)",
-      llamada: ({ valor }) => `rotarIzquierda(nodo ${valor})`,
+      etiqueta: `${nombreF("rotarIzquierda")}(x)`,
+      llamada: ({ valor }) => `${nombreF("rotarIzquierda")}(${NODO} ${valor})`,
       usa: ["valor"],
       ejecutar(s, { valor }, paso) {
         const id = buscarDirecto(s, valor);
         if (id == null) {
           ver(s, null, { error: true });
-          paso("rotarIzquierda", 1, `No hay un nodo con el ${valor}. Elige uno de los valores del árbol.`, "error");
+          paso("rotarIzquierda", 1, NO_HAY(valor), "error");
           return;
         }
         animarRotacion(s, id, "izquierda", paso, nuevoCtx(""), true);
       },
     },
     rebalancear: {
-      etiqueta: "rebalancear(nodo)",
-      llamada: ({ valor }) => `rebalancear(nodo ${valor})`,
+      etiqueta: `${nombreF("rebalancear")}(${NODO})`,
+      llamada: ({ valor }) => `${nombreF("rebalancear")}(${NODO} ${valor})`,
       usa: ["valor"],
       ejecutar(s, { valor }, paso) {
         const id = buscarDirecto(s, valor);
         if (id == null) {
           ver(s, null, { error: true });
-          paso("rebalancear", 1, `No hay un nodo con el ${valor}. Elige uno de los valores del árbol.`, "error");
+          paso("rebalancear", 1, NO_HAY(valor), "error");
           return;
         }
         animarRebalancear(s, id, paso, nuevoCtx(""), true);
       },
     },
-    insertar: { etiqueta: "insertar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { animarInsertar(s, valor, paso); } },
-    eliminar: { etiqueta: "eliminar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { animarEliminar(s, valor, paso); } },
-    buscar: { etiqueta: "buscar(valor)", usa: ["valor"], ejecutar(s, { valor }, paso) { animarBuscar(s, valor, paso); } },
+    insertar: { etiqueta: conValor("insertar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarInsertar(s, valor, paso); } },
+    eliminar: { etiqueta: conValor("eliminar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarEliminar(s, valor, paso); } },
+    buscar: { etiqueta: conValor("buscar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarBuscar(s, valor, paso); } },
   };
 
   // Fragmentos que muestra cada operación (la primera es la que se ve al empezar).
@@ -1309,10 +1521,10 @@
       dibujar,
       codigo: Object.fromEntries([...claves].map((k) => [k, CODIGO[k]])),
       variantes: alternos.length
-        ? { "izq-der": { archivo: "arbol_avl_izq_menos_der.cpp", codigo: Object.fromEntries(alternos.map((k) => [k, CODIGO_IZQ_DER[k]])) } }
+        ? { "izq-der": { archivo: tr("arbol_avl_izq_menos_der.cpp", "en/avl_tree_left_minus_right.cpp"), codigo: Object.fromEntries(alternos.map((k) => [k, CODIGO_IZQ_DER[k]])) } }
         : {},
       variante: alternos.length && izqMenosDer() ? "izq-der" : null,
-      tituloCodigo: (clave) => `ArbolAVL::${clave}()`,
+      tituloCodigo: (clave) => `${tr("ArbolAVL", "AVLTree")}::${nombreF(clave)}()`,
       codigoInicial: opciones.codigoInicial,
       mensajeInicial: opciones.mensajeInicial,
       estadoInicial: opciones.estadoInicial,
@@ -1328,7 +1540,8 @@
     ops: ["factorBalance"],
     entradas: [Object.assign({}, VALOR, { valor: 30 })],
     estadoInicial: () => Object.assign(estadoABB([50, 30, 70, 20, 40, 10]), { fbVisibles: [] }),
-    mensajeInicial: "Un ABB común: cada nodo guarda su altura (h). Calcula el balance del 30 y después del 50. ¿Cuál rompe la regla?",
+    mensajeInicial: tr("Un ABB común: cada nodo guarda su altura (h). Calcula el balance del 30 y después del 50. ¿Cuál rompe la regla?",
+      "An ordinary BST: each node stores its height (h). Compute the balance of 30 and then of 50. Which one breaks the rule?"),
   });
 
   // Paso 2: rotaciones simples.
@@ -1336,24 +1549,26 @@
     ops: ["rotarDerecha", "rotarIzquierda"],
     entradas: [Object.assign({}, VALOR, { valor: 50 })],
     estadoInicial: () => estadoAVL([50, 30, 70, 20, 40]),
-    mensajeInicial: "Rota a la derecha el 50: sube el 30 y el 40 cambia de padre. Después rota a la izquierda el 30 para deshacerlo.",
+    mensajeInicial: tr("Rota a la derecha el 50: sube el 30 y el 40 cambia de padre. Después rota a la izquierda el 30 para deshacerlo.",
+      "Rotate 50 right: 30 moves up and 40 changes parent. Then rotate 30 left to undo it."),
   });
 
   // Paso 3: rebalancear, los cuatro casos.
   const CASOS = {
-    ii: { texto: "izquierda-izquierda", valores: [50, 30, 60, 20, 40, 10], ultimo: 10 },
-    id: { texto: "izquierda-derecha", valores: [50, 30, 60, 20, 40, 45], ultimo: 45 },
-    dd: { texto: "derecha-derecha", valores: [50, 40, 70, 60, 80, 90], ultimo: 90 },
-    di: { texto: "derecha-izquierda", valores: [50, 40, 70, 60, 80, 55], ultimo: 55 },
+    ii: { texto: nombreCaso("izquierda-izquierda"), valores: [50, 30, 60, 20, 40, 10], ultimo: 10 },
+    id: { texto: nombreCaso("izquierda-derecha"), valores: [50, 30, 60, 20, 40, 45], ultimo: 45 },
+    dd: { texto: nombreCaso("derecha-derecha"), valores: [50, 40, 70, 60, 80, 90], ultimo: 90 },
+    di: { texto: nombreCaso("derecha-izquierda"), valores: [50, 40, 70, 60, 80, 55], ultimo: 55 },
   };
   visualizador("vis-rebalancear", {
     ops: ["rebalancear"],
     entradas: [
-      { id: "caso", etiqueta: "Caso", opciones: Object.entries(CASOS).map(([k, c]) => [k, c.texto]), valor: "id" },
+      { id: "caso", etiqueta: tr("Caso", "Case"), opciones: Object.entries(CASOS).map(([k, c]) => [k, c.texto]), valor: "id" },
       Object.assign({}, VALOR, { valor: 50 }),
     ],
     estadoInicial: ({ caso }) => estadoABB(CASOS[caso].valores, { 50: 3 }),
-    mensajeInicial: ({ caso }) => `Acaba de insertarse el ${CASOS[caso].ultimo}: el 50 todavía tiene su altura vieja y quedó desbalanceado. Ejecuta rebalancear(50) y prueba los cuatro casos.`,
+    mensajeInicial: ({ caso }) => tr(`Acaba de insertarse el ${CASOS[caso].ultimo}: el 50 todavía tiene su altura vieja y quedó desbalanceado. Ejecuta rebalancear(50) y prueba los cuatro casos.`,
+      `${CASOS[caso].ultimo} was just inserted: 50 still has its old height and ended up unbalanced. Run rebalance(50) and try the four cases.`),
   });
 
   // Paso 4: insertar.
@@ -1361,7 +1576,8 @@
     ops: ["insertar"],
     entradas: [Object.assign({}, VALOR, { valor: 5 })],
     estadoInicial: () => estadoAVL([40, 20, 60, 10, 30]),
-    mensajeInicial: () => `Inserta 5: al volver de la recursión, el 40 queda en ${factorCargado(true, 2)} y rota. Después prueba 25, 27 y un repetido.`,
+    mensajeInicial: () => tr(`Inserta 5: al volver de la recursión, el 40 queda en ${factorCargado(true, 2)} y rota. Después prueba 25, 27 y un repetido.`,
+      `Insert 5: on the way back from the recursion, 40 ends up at ${factorCargado(true, 2)} and rotates. Then try 25, 27 and a duplicate.`),
   });
 
   // Paso 5: la revancha (valores ordenados).
@@ -1369,18 +1585,20 @@
     Object.assign(s, vacio());
     for (let v = 1; v <= hasta; v++) insertarRapido(s, v, paso);
     ver(s, null, { vars: { cantidad: cantidad(s), altura: alt(s, s.raiz) } });
-    paso("insertar", 4, `1…${hasta} en orden → altura ${alt(s, s.raiz)}. En un ABB común serían ${hasta} niveles, una lista. Buscar cualquiera mira como mucho ${alt(s, s.raiz)} nodos.`, "exito");
+    paso("insertar", 4, tr(`1…${hasta} en orden → altura ${alt(s, s.raiz)}. En un ABB común serían ${hasta} niveles, una lista. Buscar cualquiera mira como mucho ${alt(s, s.raiz)} nodos.`,
+      `1…${hasta} in order → height ${alt(s, s.raiz)}. In an ordinary BST it would be ${hasta} levels, a list. Finding any of them looks at ${alt(s, s.raiz)} nodes at most.`), "exito");
   };
   visualizador("vis-revancha", {
     ops: ["insertar"],
     entradas: [Object.assign({}, VALOR, { valor: 8 })],
     codigoInicial: "insertar",
     secundarias: [
-      { id: "siete", etiqueta: "1…7 en orden", secundaria: true, codigo: "insertar", ejecutar: lote(7) },
-      { id: "quince", etiqueta: "1…15 en orden", secundaria: true, codigo: "insertar", ejecutar: lote(15) },
+      { id: "siete", etiqueta: tr("1…7 en orden", "1…7 in order"), secundaria: true, codigo: "insertar", ejecutar: lote(7) },
+      { id: "quince", etiqueta: tr("1…15 en orden", "1…15 in order"), secundaria: true, codigo: "insertar", ejecutar: lote(15) },
     ],
     estadoInicial: () => vacio(),
-    mensajeInicial: "Los valores ordenados que convertían al ABB en una lista. Pulsa «1…7 en orden» y mira cada rotación.",
+    mensajeInicial: tr("Los valores ordenados que convertían al ABB en una lista. Pulsa «1…7 en orden» y mira cada rotación.",
+      "The sorted values that turned the BST into a list. Press \"1…7 in order\" and watch each rotation."),
   });
 
   // Paso 6: eliminar.
@@ -1388,7 +1606,8 @@
     ops: ["eliminar"],
     entradas: [Object.assign({}, VALOR, { valor: 45 })],
     estadoInicial: () => estadoAVL(PARA_ELIMINAR),
-    mensajeInicial: () => `Elimina 45: el 30 queda en ${factorCargado(true, 2)} y rota, y al subir, la raíz queda en ${factorCargado(false, 2)} y rota también. Después prueba 75 (dos hijos).`,
+    mensajeInicial: () => tr(`Elimina 45: el 30 queda en ${factorCargado(true, 2)} y rota, y al subir, la raíz queda en ${factorCargado(false, 2)} y rota también. Después prueba 75 (dos hijos).`,
+      `Remove 45: 30 ends up at ${factorCargado(true, 2)} and rotates, and going up, the root ends up at ${factorCargado(false, 2)} and rotates too. Then try 75 (two children).`),
   });
 
   // Paso 7: todo junto.
@@ -1396,7 +1615,8 @@
     ops: ["insertar", "eliminar", "buscar"],
     entradas: [Object.assign({}, VALOR, { valor: 35, aleatorio: true })],
     estadoInicial: () => estadoAVL([40, 20, 60, 10, 30, 50, 70]),
-    mensajeInicial: "Inserta y elimina lo que quieras: el árbol se mantiene balanceado solo. Intenta desbalancearlo.",
+    mensajeInicial: tr("Inserta y elimina lo que quieras: el árbol se mantiene balanceado solo. Intenta desbalancearlo.",
+      "Insert and remove whatever you want: the tree keeps itself balanced. Try to unbalance it."),
   });
 
   // ------------------------------------------------------------------
@@ -1414,12 +1634,12 @@
     for (const caja of selectores) {
       caja.classList.add("selector-modo");
       caja.setAttribute("role", "group");
-      caja.setAttribute("aria-label", "Factor de balance");
-      for (const [valor, texto] of [["der-izq", "der − izq"], ["izq-der", "izq − der"]]) {
+      caja.setAttribute("aria-label", tr("Factor de balance", "Balance factor"));
+      for (const [valor, texto] of [["der-izq", tr("der − izq", "right − left")], ["izq-der", tr("izq − der", "left − right")]]) {
         const b = el("button", {
           type: "button",
           text: texto,
-          title: valor === "der-izq" ? "altura(der) − altura(izq)" : "altura(izq) − altura(der)",
+          title: valor === "der-izq" ? tr("altura(der) − altura(izq)", "height(right) − height(left)") : tr("altura(izq) − altura(der)", "height(left) − height(right)"),
           onclick: () => cambiar(valor),
         });
         b.dataset.valor = valor;

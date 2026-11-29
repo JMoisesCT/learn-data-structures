@@ -57,7 +57,7 @@ Cada tema se traduce en su propio PR (`[<Tema>] Agregar la lección en inglés`)
 | Tabla hash | Hecho: lección, animaciones y `ejemplos/cpp/en/hash_table.cpp` (`divisionHash`, `multiplicationHash`, `midSquareHash`, `foldingHash`, `letterSumHash`, `polynomialHash`, `ChainedHashTable` y `OpenAddressingHashTable` con `insert`, `find`, `remove`, `rehash`, `position` y `loadFactor`; los anagramas son `listen`, `silent`, `enlist` y `tinsel`) |
 | Búsqueda binaria | Hecho: lección, juego de cartas, recta de los `int` con el desbordamiento, animaciones y `ejemplos/cpp/en/binary_search.cpp` (`binarySearch`, `recursiveSearch`, `lowerBound`, `upperBound`, `countOccurrences` con `start`/`end` e `integerSqrt` con `answer`, con `left`/`mid`/`right` y `target`) |
 | Árbol binario de búsqueda | Hecho: lección, animaciones y `ejemplos/cpp/en/binary_search_tree.cpp` (`BinarySearchTree` con `find`, `insert`, `remove` con `successor`/`successorParent`, `inorderTraversal`, `preorderTraversal`, `postorderTraversal`, `height`, `size` y `destroy`, con `left`/`right`, `parent`, `current` y `child`) |
-| Árbol AVL | Pendiente |
+| Árbol AVL | Hecho: lección, interruptor del factor de balance con sus dos variantes, animaciones y `ejemplos/cpp/en/avl_tree.cpp` y `avl_tree_left_minus_right.cpp` (`AVLTree` con `height`, `balanceFactor`, `updateHeight`, `rotateRight`, `rotateLeft`, `rebalance`, `insert`/`insertInto`, `remove`/`removeFrom`, `find` y `treeHeight`) |
 | Representación de grafos | Pendiente |
 | Grafos | Pendiente |
 
