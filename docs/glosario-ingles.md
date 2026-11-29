@@ -106,3 +106,7 @@ Nombres en inglés de los identificadores de los ejemplos (`ejemplos/cpp/en/`), 
 | Árbol binario de búsqueda | `recorridoInorden` / `recorridoPreorden` / `recorridoPostorden` (y `inorden`, `preorden`, `postorden`) | `inorderTraversal` / `preorderTraversal` / `postorderTraversal` (y `inorder`, `preorder`, `postorder`) |
 | Árbol binario de búsqueda | `raiz` / `padre` / `hijo` / `sucesor` / `padreSucesor` / `liberar` | `root` / `parent` / `child` / `successor` / `successorParent` / `destroy` |
 | Árbol binario de búsqueda | `altura()` / `cantidad()` (método) / `tamano` (variable) / `salida` | `height()` / `size()` / `count` / `output` |
+| Árbol AVL | `ArbolAVL` / `factorBalance` / `actualizarAltura` / `rebalancear` | `AVLTree` / `balanceFactor` / `updateHeight` / `rebalance` |
+| Árbol AVL | `rotarDerecha` / `rotarIzquierda` / `insertarEn` / `eliminarDe` / `alturaTotal` | `rotateRight` / `rotateLeft` / `insertInto` / `removeFrom` / `treeHeight` |
+| Árbol AVL | `arbol_avl_izq_menos_der.cpp` (la otra convención del factor) | `avl_tree_left_minus_right.cpp` |
+| Árbol AVL | casos izquierda-izquierda, izquierda-derecha, derecha-derecha, derecha-izquierda | left-left, left-right, right-right, right-left |

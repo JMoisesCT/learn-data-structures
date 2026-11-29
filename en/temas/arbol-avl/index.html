@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVL tree · Learn Data Structures</title>
+  <meta name="description" content="Step-by-step lesson: the AVL tree, a binary search tree that rebalances itself. The height stored in each node and the balance factor, right and left rotations, the four cases of rebalance (with the double rotations), recursive insert and remove that rebalance on the way back, and why the height stays O(log n). Animations and a C++ example.">
+  <link rel="stylesheet" href="../../../assets/css/estilos.css">
+</head>
+<body data-raiz="../../../" data-tema="arbol-avl">
+  <header class="encabezado"></header>
+
+  <main class="contenedor">
+    <div class="tema-cabecera">
+      <div class="miga"><a href="../../">Home</a> / AVL tree</div>
+      <h1>AVL tree</h1>
+      <p class="resumen">A <a href="../arbol-binario-busqueda/">binary search tree</a> that <strong>rebalances itself</strong> with rotations: the height stays O(log n) even if the values arrive sorted.</p>
+    </div>
+
+    <div class="leccion">
+
+      <section class="paso-leccion" id="idea" data-titulo="Balance at each node">
+        <div class="titulo-fb">
+          <h2>The rule: no side taller than the other by more than 1</h2>
+          <span class="interruptor-fb">Balance factor <span class="selector-fb"></span></span>
+        </div>
+        <div class="dos-columnas">
+          <div>
+            <p>The AVL is a BST with one more rule: at <strong>every</strong> node, the heights of its two subtrees differ by <strong>1 at most</strong>. That way h never gets to n.</p>
+          </div>
+          <div>
+            <p>Each node <strong>stores its height</strong> (h). The <strong>balance factor</strong> is <code data-fb="der-izq">height(right) − height(left)</code><code data-fb="izq-der" hidden>height(left) − height(right)</code> and it has to be −1, 0 or +1.</p>
+          </div>
+        </div>
+        <div id="vis-balance"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">In this tree, which node has a balance factor of <span data-fb="der-izq">−2</span><span data-fb="izq-der" hidden>+2</span>?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="Its right one (40) measures 1 and its left one (20) measures 2: 1 − 2 = −1, it still follows the rule." data-explicacion-izq-der="Its left one (20) measures 2 and its right one (40) measures 1: 2 − 1 = +1, it still follows the rule.">30</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Its right one (70) measures 1 and its left one (30) measures 3: 1 − 3 = −2. This tree isn't AVL." data-explicacion-izq-der="Its left one (30) measures 3 and its right one (70) measures 1: 3 − 1 = +2. This tree isn't AVL.">50</button>
+            <button type="button" class="opcion" data-explicacion="10 is a leaf: both of its sides measure 0, so its balance is 0.">10</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="rotar" data-titulo="Rotations">
+        <h2>Rotating: moving a child up without breaking the order</h2>
+        <div class="dos-columnas">
+          <div>
+            <p><code>rotateRight(y)</code> moves up its left child <code>x</code> and leaves <code>y</code> as the right child of <code>x</code>. The middle subtree, <code>t2</code>, changes parent: it was <code>x</code>'s right one and becomes <code>y</code>'s left one.</p>
+          </div>
+          <div>
+            <p>Only <strong>3 pointers</strong> change: it's O(1). And nobody moves sideways, so the <strong>inorder doesn't change</strong>: it's still a BST. <code>rotateLeft</code> is the mirror and undoes the other one.</p>
+          </div>
+        </div>
+        <div id="vis-rotar" class="controles-compactos"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">When rotating 50 right, why can 40 hang to the left of 50?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="It was to the right of 30 (it's larger) and in 50's left subtree (it's smaller): between 30 and 50, exactly what its new place requires.">Because it's between 30 and 50</button>
+            <button type="button" class="opcion" data-explicacion="40 could have children and would still move with its whole subtree: what matters is its value.">Because it's a leaf</button>
+            <button type="button" class="opcion" data-explicacion="If it reordered, values would have to be compared; the rotation doesn't compare anything, it only changes pointers.">Because the rotation reorders the tree</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="rebalancear" data-titulo="The four cases">
+        <div class="titulo-fb">
+          <h2><code>rebalance</code>: one or two rotations</h2>
+          <span class="interruptor-fb">Balance factor <span class="selector-fb"></span></span>
+        </div>
+        <div class="dos-columnas">
+          <div>
+            <p>If a node ends up at <strong><span data-fb="der-izq">−2</span><span data-fb="izq-der" hidden>+2</span></strong>, there's extra height on the left: it's rotated right. If the left child is heavy the other way (zigzag, <strong>left-right</strong>), that child is first rotated left to leave it in a straight line.</p>
+          </div>
+          <div>
+            <p>With <strong><span data-fb="der-izq">+2</span><span data-fb="izq-der" hidden>−2</span></strong> it's the mirror. That makes four cases: left-left and right-right with one rotation, left-right and right-left with two. Choose a case in the list.</p>
+          </div>
+        </div>
+        <div id="vis-rebalancear"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">In the left-right case, which node ends up at the root?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="30 is the left child, but in a zigzag: if it moved up, 40 and 45 would end up unbalanced on the other side.">30, the left child</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="The first rotation moves it above 30 and the second above 50: the middle grandchild ends up on top, with 30 and 50 as its children.">40, the middle grandchild</button>
+            <button type="button" class="opcion" data-explicacion="50 was the unbalanced root: it ends up as the right child.">50, which stays</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="insertar" data-titulo="insert">
+        <h2><code>insert</code>: go down as in a BST and rebalance on the way back</h2>
+        <p><code>insertInto</code> is recursive: it goes down to a <code>nullptr</code> and creates the leaf. On the <strong>way back</strong> from each call, that node updates its height and calls <code>rebalance</code>, and returns the (maybe new) root of its subtree; that's why the parent does <code>node->left = insertInto(…)</code>. When inserting, <strong>one</strong> rotation is enough.</p>
+        <div id="vis-insertar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Which nodes can end up unbalanced when inserting?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="A node off the path didn't gain or lose anything below: its height and its balance stay the same.">Any in the tree</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Only the height of the subtrees we went down through changed: that's why they're checked on the way back from the recursion, from the bottom up.">Only the ones on the path from the root to the new leaf</button>
+            <button type="button" class="opcion" data-explicacion="The root can become unbalanced, but so can any other node on the path: if after 5 you insert 3, the one that ends up at −2 is 10." data-explicacion-izq-der="The root can become unbalanced, but so can any other node on the path: if after 5 you insert 3, the one that ends up at +2 is 10.">Only the root</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="revancha" data-titulo="The rematch">
+        <h2>The rematch: 1, 2, 3… in order</h2>
+        <p>With sorted values, the BST turned into a list of n levels. The AVL rotates every time one side goes over, and the height stays <strong>close to log₂ n</strong>: never more than 1.44 · log₂ n. With 1000 sorted values the height is 10, not 1000.</p>
+        <div id="vis-revancha"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">You insert 1…15 in order. What height does it end up with?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="That would happen in a BST without rebalancing: each value to the right of the previous one.">15</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="It ends up perfect: 1 + 2 + 4 + 8 = 15 nodes in 4 levels, with 8 at the root. Try it with the button.">4</button>
+            <button type="button" class="opcion" data-explicacion="At most 3 nodes fit in 2 levels (1 + 2).">2</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="eliminar" data-titulo="remove">
+        <h2><code>remove</code>: it can rotate at several levels</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>It's removed as in a BST (leaf, one child, or two children with the successor) and, on the way back, each node on the path calls <code>rebalance</code>. The deleted node returns its child, and that way the parent stops pointing to freed memory.</p>
+          </div>
+          <div>
+            <p>Unlike insert, a rotation can <strong>lower</strong> the height of the subtree and unbalance an ancestor: there can be one rotation per level, O(log n) in total.</p>
+          </div>
+        </div>
+        <div id="vis-eliminar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">After rotating at 30, why does the root become unbalanced too?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="The left subtree went from height 3 to 2 (removing 45 and rotating made it smaller), and the right one measures 4: 4 − 2 = +2." data-explicacion-izq-der="The left subtree went from height 3 to 2 (removing 45 and rotating made it smaller), and the right one measures 4: 2 − 4 = −2.">Because its left subtree got shorter</button>
+            <button type="button" class="opcion" data-explicacion="The rotation doesn't touch the root: only the nodes of the subtree that rotated.">Because the rotation moved the root</button>
+            <button type="button" class="opcion" data-explicacion="Quite the opposite: rotating is precisely what prevents errors. The problem is that the height on the left went down.">Because the rotation was a mistake</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="todo" data-titulo="All together">
+        <h2>All together: insert, remove and find</h2>
+        <div id="vis-todo"></div>
+      </section>
+
+      <section class="paso-leccion" id="resumen" data-titulo="Complexity and uses">
+        <h2>Complexity and where it's used</h2>
+        <div class="tabla-envoltura">
+          <table>
+            <thead><tr><th>Operation</th><th>AVL</th><th>BST (worst case)</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>find</code></td><td class="o-grande bueno">O(log n)</td><td class="o-grande malo">O(n)</td><td>One level per comparison, and the height is ≤ 1.44 · log₂ n.</td></tr>
+              <tr><td><code>insert</code></td><td class="o-grande bueno">O(log n)</td><td class="o-grande malo">O(n)</td><td>It goes down and back along one path; at most one rotation (O(1)).</td></tr>
+              <tr><td><code>remove</code></td><td class="o-grande bueno">O(log n)</td><td class="o-grande malo">O(n)</td><td>It goes down and back along one path; at most one rotation per level.</td></tr>
+              <tr><td>Rotating, <code>rebalance</code></td><td class="o-grande bueno">O(1)</td><td class="o-grande">—</td><td>It changes 3 pointers and 2 heights.</td></tr>
+              <tr><td>Going through in order</td><td class="o-grande">O(n)</td><td class="o-grande">O(n)</td><td>Inorder, same as in a BST.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="nota">The price is <strong>one integer per node</strong> (the height) and some work on the way back. <code>std::set</code> and <code>std::map</code> use another balanced tree, the <strong>red-black</strong> one: its rule is looser (the height can reach 2 · log₂ n), so it rotates less when inserting and removing, but finds a bit more slowly.</div>
+        <ul class="lista-columnas">
+          <li>It's worth it when you search much more than you insert: dictionaries, in-memory indexes, routing tables.</li>
+          <li>In C++ it's almost never written by hand: <code>std::set</code>, <code>std::map</code> and <code>std::multimap</code> are already balanced trees.</li>
+          <li>It keeps the order: minimum, maximum, <code>lower_bound</code> and ranges in O(log n), something the <a href="../tabla-hash/">hash table</a> can't do.</li>
+          <li>The idea of rotating is reused in other trees: red-black, splay, treaps and the B-trees of databases.</li>
+        </ul>
+      </section>
+
+      <section class="paso-leccion" id="codigo" data-titulo="Full code and practice">
+        <div class="titulo-fb">
+          <h2>Full C++ code</h2>
+          <span class="interruptor-fb">Balance factor <span class="selector-fb"></span></span>
+        </div>
+        <p>Compile and run it with:</p>
+        <pre class="codigo" data-fb="der-izq"><span class="linea">g++ -std=c++17 -Wall -Wextra avl_tree.cpp -o avl_tree &amp;&amp; ./avl_tree</span></pre>
+        <pre class="codigo" data-fb="izq-der" hidden><span class="linea">g++ -std=c++17 -Wall -Wextra avl_tree_left_minus_right.cpp -o avl_tree &amp;&amp; ./avl_tree</span></pre>
+        <div data-codigo-completo="en/avl_tree.cpp" data-fb="der-izq"></div>
+        <div data-codigo-completo="en/avl_tree_left_minus_right.cpp" data-fb="izq-der" hidden></div>
+
+        <h2>Practice</h2>
+        <ol>
+          <li>Write <code>bool isAVL() const</code>, which walks the tree and checks at each node the stored height, the balance and the order.</li>
+          <li>Insert 1…n in order for n = 10, 100 and 1000 and print the height. Compare it with <code>log₂ n</code>.</li>
+          <li>Add a rotation counter. How many rotations does inserting 1…1000 in order make? And in a random order?</li>
+          <li>Change <code>insertInto</code> so that it stops rebalancing upward as soon as a node's height doesn't change.</li>
+          <li>Add to each node the size of its subtree and write <code>int kth(int k)</code>, which returns the k-th smallest in O(log n).</li>
+        </ol>
+
+        <div id="navegacion-temas"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>Open project on <a href="https://github.com/JMoisesCT/learn-data-structures">GitHub</a>. Found a mistake? Open an issue.</span>
+      <span class="pie-autor">Made by <a href="https://github.com/JMoisesCT">Moisés C.</a></span>
+    </div>
+  </footer>
+
+  <script src="../../../assets/js/visualizador.js"></script>
+  <script src="../../../temas/arbol-avl/arbol-avl.js"></script>
+</body>
+</html>
