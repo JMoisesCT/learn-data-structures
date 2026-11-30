@@ -242,7 +242,7 @@
   // usan los de español y se traducen al pintar, así son iguales en los dos idiomas.
   const NOMBRES = {
     valor: "value", actual: "current", padre: "parent", nuevo: "newNode", hijo: "child", sucesor: "successor",
-    padreSucesor: "successorParent", cantidad: "size", altura: "height", raiz: "root", salida: "output", izq: "left", der: "right",
+    padreSucesor: "successorParent", nodo: "node", cantidad: "size", altura: "height", raiz: "root", salida: "output", izq: "left", der: "right",
   };
   const ident = (k) => tr(k, NOMBRES[k] || k);
   const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
@@ -472,69 +472,125 @@
   // Recorridos (recursivos, con la pila de llamadas a la vista)
   // ------------------------------------------------------------------
 
+  // Las tres tareas de cada llamada, dichas para el mensaje.
+  function tareaTexto(parte, v) {
+    if (parte === "nodo") return tr(`anotar el ${v}`, `write down ${v}`);
+    return parte === "izq" ? tr("recorrer su izquierdo", "traverse its left subtree") : tr("recorrer su derecho", "traverse its right subtree");
+  }
+  const ladoTexto = (lado) => (lado === "izq" ? tr("izquierdo", "left") : tr("derecho", "right"));
+
+  // Cada llamada hace tres tareas (su izquierdo, anotarse, su derecho) en el
+  // orden del recorrido. En el dibujo, la casilla izq, el valor y la casilla
+  // der de cada nodo muestran cuál está en curso y cuáles ya terminó.
+  // Se ven la línea que llama a cada hijo, el caso nullptr y el regreso.
   function animarRecorrido(s, tipo, paso) {
     const t = RECORRIDOS[tipo];
     const C = tipo;
+    const fn = nombreF(tipo);
+    const publica = `${nombreF(t.publica)}()`;
+    const sal = ident("salida");
     s.salida = [];
     s.ptrs = {};
-    const pila = [`${nombreF(t.publica)}()`];
-    const fn = nombreF(tipo);
+    const pila = [publica];
     const enPila = [];
     const visitados = [];
+    const tareas = {}; // id → { izq, nodo, der }: "pendiente", "curso" o "hecha"
+    let recien = null; // la tarea que acaba de terminar (late en el paso que sigue)
+    let vuelta = ""; // al volver de un hijo, el paso que sigue lo cuenta primero
     const textoSalida = () => (s.salida.length ? `{ ${s.salida.map((x) => x.v).join(", ")} }` : "{ }");
-    const mostrar = (o) => ver(s, Object.assign({ pila: pila.slice(), enPila: enPila.slice(), visitados: visitados.slice(), vars: {} }, o));
+    const mostrar = (o) => {
+      ver(s, Object.assign({
+        pila: pila.slice(), enPila: enPila.slice(), visitados: visitados.slice(), vars: {},
+        tareas: JSON.parse(JSON.stringify(tareas)), recien, nivel: pila.length - 1,
+      }, o));
+      recien = null;
+    };
+    const conVuelta = (texto) => {
+      const r = vuelta + texto;
+      vuelta = "";
+      return r;
+    };
+    const llamada = (lado) => `${fn}(${ident("nodo")}->${ident(lado)})`;
 
     function visitar(id, padre, lado) {
       pila.push(`${fn}(${id == null ? "nullptr" : val(s, id)})`);
       if (id == null) {
-        mostrar({ hueco: padre == null ? { raiz: true } : { padre, lado } });
-        paso(C, 3, padre == null
-          ? tr(`${fn}(nullptr): el árbol está vacío, no hay nada que recorrer.`, `${fn}(nullptr): the tree is empty, there's nothing to traverse.`)
-          : tr(`${fn}(nullptr): ${val(s, padre)} no tiene hijo ${lado === "izq" ? "izquierdo" : "derecho"}. Vuelve enseguida.`,
-            `${fn}(nullptr): ${val(s, padre)} has no ${lado === "izq" ? "left" : "right"} child. It returns right away.`));
+        if (padre == null) {
+          mostrar({ hueco: { raiz: true }, salida: textoSalida() });
+          paso(C, 3, tr(`${fn}(nullptr): el árbol está vacío, no hay nada que recorrer. Listo: ${sal} = { }.`,
+            `${fn}(nullptr): the tree is empty, there's nothing to traverse. Done: ${sal} = { }.`), "exito");
+          pila.pop();
+          return;
+        }
+        mostrar({ activo: padre, hueco: { padre, lado }, flecha: `${padre}:${lado}`, lineaLlamada: t.lineas[lado] });
+        paso(C, 3, tr(`El ${val(s, padre)} llama a ${llamada(lado)}, que es nullptr: no tiene hijo ${ladoTexto(lado)}. return: vuelve enseguida.`,
+          `${val(s, padre)} calls ${llamada(lado)}, which is nullptr: it has no ${ladoTexto(lado)} child. return: it comes back right away.`));
         pila.pop();
         return;
       }
       const v = val(s, id);
       enPila.push(id);
-      mostrar({ activo: id });
-      paso(C, 2, tr({
-        inorden: `${fn}(${v}): antes de anotar el ${v}, todo su subárbol izquierdo.`,
-        preorden: `${fn}(${v}): primero se anota el ${v}, después sus dos subárboles.`,
-        postorden: `${fn}(${v}): el ${v} se anota al final, después de sus dos subárboles.`,
-      }, {
-        inorden: `${fn}(${v}): before writing down ${v}, its whole left subtree.`,
-        preorden: `${fn}(${v}): first ${v} is written down, then its two subtrees.`,
-        postorden: `${fn}(${v}): ${v} is written down at the end, after its two subtrees.`,
-      })[tipo]);
+      tareas[id] = { izq: "pendiente", nodo: "pendiente", der: "pendiente" };
+      if (padre == null) {
+        const lista = t.orden.map((p) => tareaTexto(p, v));
+        mostrar({ activo: id, flecha: "raiz" });
+        paso(C, 2, tr(`${fn}(${v}) empieza por la raíz. Sus tres tareas, en este orden: ${lista[0]}, ${lista[1]} y ${lista[2]}.`,
+          `${fn}(${v}) starts at the root. Its three tasks, in this order: ${lista[0]}, ${lista[1]} and ${lista[2]}.`));
+      }
       for (const parte of t.orden) {
+        tareas[id][parte] = "curso";
         if (parte === "nodo") {
           s.salida.push({ id: `s${s.salida.length}`, v, de: id });
           visitados.push(id);
+          tareas[id].nodo = "hecha";
+          recien = { id, parte };
           mostrar({ activo: id, anotado: id });
-          paso(C, t.lineas.nodo, `${ident("salida")}.push_back(${v}): ${ident("salida")} = ${textoSalida()}.`);
-        } else {
-          visitar(s.nodos[id][parte], id, parte);
+          paso(C, t.lineas.nodo, conVuelta(tr(`${sal}.push_back(${v}): se anota el ${v}. ${sal} = ${textoSalida()}.`,
+            `${sal}.push_back(${v}): ${v} is written down. ${sal} = ${textoSalida()}.`)));
+          continue;
         }
+        const hijo = s.nodos[id][parte];
+        if (hijo != null) {
+          mostrar({ activo: id, flecha: `${id}:${parte}`, siguiente: hijo });
+          paso(C, t.lineas[parte], conVuelta(tr(`El ${v} llama a ${llamada(parte)} y se queda esperando en la línea ${t.lineas[parte]}. Bajamos al ${val(s, hijo)}.`,
+            `${v} calls ${llamada(parte)} and waits on line ${t.lineas[parte]}. We go down to ${val(s, hijo)}.`)));
+        } else {
+          vuelta = "";
+        }
+        visitar(hijo, id, parte);
+        tareas[id][parte] = "hecha";
+        recien = { id, parte };
+        if (hijo != null) {
+          vuelta = tr(`De vuelta en el ${v}: su subárbol ${ladoTexto(parte)} ya está. `, `Back in ${v}: its ${ladoTexto(parte)} subtree is done. `);
+        }
+      }
+      // Las tres tareas hechas: la llamada termina y vuelve a la de su padre.
+      if (padre == null) {
+        const conclusion = tr({
+          inorden: "¡De menor a mayor! En un ABB, inorden siempre sale ordenado.",
+          preorden: "Cada padre sale antes que sus hijos: insertar en este orden arma el mismo árbol.",
+          postorden: "Cada padre sale después de sus hijos: así se liberan los nodos en el destructor.",
+        }, {
+          inorden: "From smallest to largest! In a BST, inorder always comes out sorted.",
+          preorden: "Each parent comes out before its children: inserting in this order builds the same tree.",
+          postorden: "Each parent comes out after its children: that's how the nodes are freed in the destructor.",
+        })[tipo];
+        // Ya volvió: en la pila queda solo la función pública, que devuelve la salida.
+        vuelta = "";
+        mostrar({ activo: id, salida: textoSalida(), pila: [publica], enPila: [] });
+        paso(C, 8, tr(`${fn}(${v}) termina y ${publica} devuelve ${textoSalida()}. ${conclusion}`,
+          `${fn}(${v}) ends and ${publica} returns ${textoSalida()}. ${conclusion}`), "exito");
+      } else {
+        const espera = t.lineas[lado];
+        mostrar({ activo: id, flecha: `${padre}:${lado}`, vuelve: padre });
+        paso(C, 8, conVuelta(tr(`${fn}(${v}) terminó sus tres tareas: vuelve al ${val(s, padre)}, que esperaba en la línea ${espera}.`,
+          `${fn}(${v}) has finished its three tasks: it returns to ${val(s, padre)}, which was waiting on line ${espera}.`)));
       }
       enPila.pop();
       pila.pop();
     }
 
     visitar(s.raiz, null, null);
-    mostrar({ salida: textoSalida() });
-    const conclusion = tr({
-      inorden: "¡De menor a mayor! En un ABB, inorden siempre sale ordenado.",
-      preorden: "Cada padre sale antes que sus hijos: insertar en este orden arma el mismo árbol.",
-      postorden: "Cada padre sale después de sus hijos: así se liberan los nodos en el destructor.",
-    }, {
-      inorden: "From smallest to largest! In a BST, inorder always comes out sorted.",
-      preorden: "Each parent comes out before its children: inserting in this order builds the same tree.",
-      postorden: "Each parent comes out after its children: that's how the nodes are freed in the destructor.",
-    })[tipo];
-    paso(C, 8, s.salida.length
-      ? tr(`Listo: ${textoSalida()}. ${conclusion}`, `Done: ${textoSalida()}. ${conclusion}`)
-      : tr("Listo: salida = { }. Con el árbol vacío no hay nada que anotar.", "Done: output = { }. With the tree empty there's nothing to write down."), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -847,6 +903,9 @@
     const vivos = new Set(Object.keys(s.nodos));
     for (const caja of lienzo.querySelectorAll(".anodo[data-id]")) if (!vivos.has(caja.dataset.id)) retirar(caja);
     const enPila = new Set(vis.enPila || []);
+    // En un recorrido, cada nodo anotado lleva su turno en la salida (1, 2, 3…).
+    const turno = {};
+    (s.salida || []).forEach((x, k) => { turno[x.de] = k + 1; });
     for (const [id, nodo] of Object.entries(s.nodos)) {
       const p = pos[id];
       if (!p) continue;
@@ -877,8 +936,30 @@
         celda.classList.toggle("nulo", nodo[lado] == null);
         celda.classList.toggle("resaltado", vis.flecha === `${id}:${lado}` || vis.apuntado === `${id}:${lado}`);
       }
+      // Las tres tareas de su llamada en un recorrido: casilla izq, valor y casilla der.
+      const tareas = (vis.tareas || {})[id];
+      for (const [parte, celda] of [["izq", caja.querySelector(".ptr.izq")], ["nodo", valor], ["der", caja.querySelector(".ptr.der")]]) {
+        const estado = tareas ? tareas[parte] : "";
+        celda.classList.toggle("tarea-hecha", estado === "hecha");
+        celda.classList.toggle("tarea-en-curso", estado === "curso");
+        celda.classList.remove("tarea-recien");
+        if (vis.recien && vis.recien.id === id && vis.recien.parte === parte) {
+          void celda.offsetWidth; // reinicia la animación
+          celda.classList.add("tarea-recien");
+        }
+      }
+      let marcaTurno = caja.querySelector(".abb-turno");
+      if (turno[id] && !marcaTurno) {
+        marcaTurno = el("span", { class: "abb-turno" });
+        caja.append(marcaTurno);
+      }
+      if (marcaTurno) {
+        if (turno[id]) marcaTurno.textContent = turno[id];
+        marcaTurno.classList.toggle("visible", !!turno[id]);
+      }
       if (p.suelto || nodo.colgar) clase += " suelto";
       if (vis.activo === id) clase += " activo";
+      if (vis.siguiente === id || vis.vuelve === id) clase += " camino";
       if (vis.encontrado === id) clase += " encontrado";
       if (vis.condenado === id) clase += " condenado";
       if (vis.anotado === id) clase += " anotado";
@@ -1070,8 +1151,8 @@
     entradas: [TIPO],
     codigoInicial: ({ tipo }) => tipo,
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: tr("Elige un recorrido y mira la pila de llamadas: cada nodo espera a que vuelva la llamada de su hijo.",
-      "Choose a traversal and watch the call stack: each node waits for its child's call to return."),
+    mensajeInicial: tr("Elige un recorrido y ejecútalo: cada nodo hace sus tres tareas en orden y, mientras baja a un hijo, se queda esperando en la pila de llamadas.",
+      "Choose a traversal and run it: each node does its three tasks in order and, while it goes down to a child, it waits on the call stack."),
   });
 
   // Paso 4: eliminar una hoja o un nodo con un solo hijo.

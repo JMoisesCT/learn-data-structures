@@ -1599,10 +1599,19 @@
           pila = [nuevoMarco(p.clave)];
         } else if (tope.clave === p.clave && nivel && !tope.lambda) {
           // El tema dio la profundidad de la recursión.
-          const k = mismas();
+          // El tema puede dar la línea desde la que se hizo una llamada nueva
+          // cuando no mostró un paso en ella (s.vis.lineaLlamada). Si la
+          // profundidad no crece, las llamadas de antes ya volvieron.
+          const desde = p.estado.vis.lineaLlamada;
+          let k = mismas();
+          if (desde && nivel <= k) {
+            pila.length -= Math.min(k - nivel + 1, pila.length - 1);
+            k = mismas();
+          }
           if (nivel > k) {
             evento = { tipo: "llamada" };
             for (let i = k; i < nivel; i++) pila.push(nuevoMarco(p.clave));
+            if (desde && pila.length > 1) avanzar(pila[pila.length - 2], desde);
           } else if (nivel < k) {
             evento = { tipo: "retorno", de: nombreDe(p.clave) };
             pila.length -= k - nivel;
