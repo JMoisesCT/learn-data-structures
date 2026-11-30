@@ -2267,6 +2267,38 @@ pre.codigo.vuelve-llamada > .linea { animation: volver-llamada 0.35s ease both; 
 .anodo.copiado .valor { animation: latido 0.6s ease; }
 .anodo.condenado { border-color: var(--peligro); background: var(--peligro-suave); animation: latido 0.6s ease; }
 .anodo.saliendo { opacity: 0; transform: translateY(18px) scale(0.75); }
+/* Recorridos: las tres tareas de cada llamada (casilla izq, valor, casilla der) y el turno en la salida. */
+.anodo .valor { transition: background-color 0.25s ease; border-radius: 6px 6px 0 0; }
+.anodo .tarea-en-curso { background: color-mix(in srgb, var(--activo) 32%, transparent); }
+.anodo .ptr.tarea-en-curso:not(.nulo)::before { background: var(--activo); }
+.anodo .tarea-hecha { background: color-mix(in srgb, var(--exito) 32%, transparent); }
+.anodo .ptr.tarea-hecha:not(.nulo)::before { background: var(--exito); }
+.anodo .tarea-recien { animation: latido 0.5s ease; }
+.anodo .ptr.izq.tarea-hecha, .anodo .ptr.izq.tarea-en-curso { border-bottom-left-radius: 6px; }
+.anodo .ptr.der.tarea-hecha, .anodo .ptr.der.tarea-en-curso { border-bottom-right-radius: 6px; }
+.abb-turno {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--exito);
+  color: var(--superficie);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.abb-turno.visible { opacity: 1; transform: scale(1); }
+.tarea-leyenda { padding: 0 0.35rem; border-radius: 4px; white-space: nowrap; }
+.tarea-leyenda.curso { background: color-mix(in srgb, var(--activo) 32%, transparent); }
+.tarea-leyenda.hecha { background: color-mix(in srgb, var(--exito) 32%, transparent); }
 
 .abb-raiz { position: absolute; display: flex; height: 46px; align-items: center; font-family: var(--fuente-codigo); }
 .abb-raiz .ptr {
@@ -2347,7 +2379,8 @@ pre.codigo.vuelve-llamada > .linea { animation: volver-llamada 0.35s ease both; 
 
 @media (prefers-reduced-motion: reduce) {
   .anodo, .abb-puntero, .abb-salida, .abb-ficha, .lienzo-abb, .marco-abb { transition: none; }
-  .lienzo-abb svg path.traza, .anodo.nuevo, .anodo.encontrado, .anodo.anotado, .anodo.condenado, .abb-hueco.visible { animation: none; }
+  .lienzo-abb svg path.traza, .anodo.nuevo, .anodo.encontrado, .anodo.anotado, .anodo.condenado, .abb-hueco.visible, .anodo .tarea-recien { animation: none; }
+  .abb-turno { transition: none; }
 }
 
 /* Árbol AVL: usa las piezas del ABB; cada nodo guarda además su altura
