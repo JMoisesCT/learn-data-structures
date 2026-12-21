@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graphs · Learn Data Structures</title>
+  <meta name="description" content="Step-by-step lesson: what a graph is and how it's stored in an adjacency list, breadth-first search (BFS) with a queue, distances in edges, depth-first search (DFS) with a stack and with recursion, and connected components. Animations and a C++ example.">
+  <link rel="stylesheet" href="../../../assets/css/estilos.css">
+</head>
+<body data-raiz="../../../" data-tema="grafos">
+  <header class="encabezado"></header>
+
+  <main class="contenedor">
+    <div class="tema-cabecera">
+      <div class="miga"><a href="../../">Home</a> / Graphs</div>
+      <h1>Graphs</h1>
+      <p class="resumen">Points (<strong>vertices</strong>) joined by lines (<strong>edges</strong>): cities and routes, people and friendships, pages and links. They're traversed with <strong>BFS</strong> and <strong>DFS</strong>.</p>
+    </div>
+
+    <div class="leccion">
+
+      <section class="paso-leccion" id="idea" data-titulo="Adjacency list">
+        <h2>Vertices, edges and the adjacency list</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>Unlike a tree, a graph has no root and can have <strong>cycles</strong>: when traversing it you have to <strong>remember what was already visited</strong>.</p>
+          </div>
+          <div>
+            <p>It's stored in an <strong>adjacency list</strong> (<code>vector&lt;vector&lt;int&gt;&gt;</code>), as in <a href="../representacion-grafos/">Graph representation</a>. Without direction, each edge goes in <strong>two</strong> lists.</p>
+          </div>
+        </div>
+        <div id="vis-aristas"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">The graph has 10 edges. How many numbers are there in the lists in total?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="Each edge u–v is written in u's list and also in v's.">10</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Each edge shows up twice, once at each end: 2 · 10 = 20. That's why the list takes O(V + E) memory.">20</button>
+            <button type="button" class="opcion" data-explicacion="That's what an 8 × 8 matrix would take, with a cell for each pair of vertices, whether there's an edge or not.">64</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="bfs" data-titulo="BFS with a queue">
+        <h2>BFS: traversing by layers with a queue</h2>
+        <div class="dos-columnas">
+          <div>
+            <p><strong>Breadth-first search</strong> starts at the source, goes on with all its neighbors, then with the neighbors of those, and so on: like a ripple in water.</p>
+          </div>
+          <div>
+            <p>The <a href="../cola/">queue</a> guarantees that order: the ones discovered later wait behind. Each vertex is marked <code>visited</code> when it <strong>enters</strong>, so it never enters twice.</p>
+          </div>
+        </div>
+        <div id="vis-bfs"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Why is <code>visited[v] = true</code> set when enqueuing and not when dequeuing?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="If it were marked when dequeued, 4 would enter twice: 1 and 2 discover it before it leaves. Marking it on entry, each vertex goes through the queue only once.">So that nobody enters the queue twice</button>
+            <button type="button" class="opcion" data-explicacion="The order doesn't change: what changes is that there would be repeats in the queue, extra work.">So that they leave in another order</button>
+            <button type="button" class="opcion" data-explicacion="It's the other way around: the code works (with repeats), but marking early saves work.">Otherwise the program doesn't compile</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="distancias" data-titulo="Distances">
+        <h2>Distances: the shortest path in edges</h2>
+        <p>Since BFS moves forward by layers, the first time it reaches a vertex it does so through the <strong>shortest</strong> path (counting edges). It's enough to write <code>dist[v] = dist[u] + 1</code> when discovering it; <code>dist</code> at −1 works as "not visited". That's how the "how many hops away" of a network works.</p>
+        <div id="vis-distancias"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Does this BFS work for the shortest path in kilometers, if each route has a different length?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="BFS counts edges: a 300 km route and a 2 km one are worth the same.">Yes, just like with edges</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="With different weights you need another algorithm, like Dijkstra, which uses a priority queue (a heap) instead of a plain queue.">No: with weights you need Dijkstra</button>
+            <button type="button" class="opcion" data-explicacion="A DFS doesn't even find the shortest path in edges: it goes far along the first path it finds.">Yes, but with DFS</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="dfs" data-titulo="DFS with a stack">
+        <h2>DFS: going all the way down with a stack</h2>
+        <div class="dos-columnas">
+          <div>
+            <p><strong>Depth-first search</strong> swaps the queue for a <a href="../pila/">stack</a>: the last neighbor that goes in is the first that comes out, so it follows a path until it can't go any further and only then backtracks.</p>
+          </div>
+          <div>
+            <p>Here a vertex is marked when it's <strong>popped</strong>: it can be in the stack twice (the <code>continue</code> discards the copy). The neighbors are pushed <strong>in reverse</strong> so the first one in the list comes out first.</p>
+          </div>
+        </div>
+        <div id="vis-dfs"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">From 0, BFS gives 0 1 2 3 4 5 6 7 and DFS gives 0 1 3 6 4 2 5 7. Why does 2 come out so late in DFS?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="2 is a direct neighbor of 0, just like 1: it's at the same distance.">Because it's far from 0</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="2 stays at the bottom of the stack while DFS follows the path 1 → 3 → 6 → 4; when 4 discovers it, 2 comes out right away.">Because DFS went down 1's path first</button>
+            <button type="button" class="opcion" data-explicacion="It's pushed right away, when 0 comes out, but that copy stays at the very bottom. The one that comes out is the one 4 pushes, much later.">Because it was pushed late</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="recursivo" data-titulo="Recursive DFS">
+        <h2>Recursive DFS: the stack is the call stack</h2>
+        <p>DFS is shorter to write with <a href="../recursion/">recursion</a>: <code>visit(u)</code> marks <code>u</code> and calls <code>visit</code> with each unvisited neighbor. Each call <strong>waits</strong> for its neighbor's to finish: when a vertex has no new neighbors left, its call ends and the traversal <strong>backtracks</strong>.</p>
+        <div id="vis-recursivo"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">What can happen with a graph of a million vertices in a row (a long path)?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="It's O(V + E) just like the version with a stack: time isn't the problem.">It takes O(n²)</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="There would be a million calls waiting at the same time and the program's stack (a few MB) would overflow. The version with std::stack keeps everything on the heap and doesn't have that limit.">The call stack overflows</button>
+            <button type="button" class="opcion" data-explicacion="It visits the same as the DFS with a stack, in the same order.">It visits the vertices in another order</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="componentes" data-titulo="Islands">
+        <h2>Connected components: counting the islands</h2>
+        <p>A traversal visits everything reachable from its source, and nothing else. If a traversal is started from each vertex left unvisited, each start discovers a new <strong>component</strong>: a group of vertices connected to each other and not to the rest. All together it's still O(V + E).</p>
+        <div id="vis-componentes"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">After adding the edge 2–3, how many components are left?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="It joins two islands, but the one with 5, 6 and 7 is still apart.">1</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="The triangle 0-1-2 and the edge 3-4 become a single island; the one with 5, 6 and 7 stays alone: 2.">2</button>
+            <button type="button" class="opcion" data-explicacion="An edge between two different islands joins them into one: it goes down from 3 to 2.">3</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="todo" data-titulo="All together">
+        <h2>All together: build a graph and traverse it</h2>
+        <div id="vis-todo" class="controles-compactos"></div>
+      </section>
+
+      <section class="paso-leccion" id="resumen" data-titulo="Complexity and uses">
+        <h2>Complexity and where it's used</h2>
+        <div class="tabla-envoltura">
+          <table>
+            <thead><tr><th>Operation</th><th>Adjacency list</th><th>Adjacency matrix</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Memory</td><td class="o-grande bueno">O(V + E)</td><td class="o-grande malo">O(V²)</td><td>The matrix stores a cell for each pair, whether there's an edge or not.</td></tr>
+              <tr><td>Is there an edge u–v?</td><td class="o-grande">O(degree)</td><td class="o-grande bueno">O(1)</td><td>The list has to be walked; the matrix is looked up directly.</td></tr>
+              <tr><td>Walking the neighbors of u</td><td class="o-grande bueno">O(degree)</td><td class="o-grande malo">O(V)</td><td>The matrix checks the whole row, zeros included.</td></tr>
+              <tr><td>BFS, DFS, components</td><td class="o-grande bueno">O(V + E)</td><td class="o-grande malo">O(V²)</td><td>Each vertex is visited once and each list is read once.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="nota"><strong>BFS</strong> is useful when closeness matters: the shortest path in edges, "friends of friends", a maze with the fewest steps. <strong>DFS</strong> is useful for exploring deeply: detecting cycles, ordering tasks with dependencies (topological order), solving mazes or puzzles with backtracking.</div>
+        <ul class="lista-columnas">
+          <li>Maps and GPS: streets are weighted edges; the shortest path is found with Dijkstra or A*, cousins of BFS.</li>
+          <li>Social networks: "people you may know" are vertices at distance 2.</li>
+          <li>Compilers and package managers: the order in which things are compiled or installed depends on a DFS over the dependencies.</li>
+          <li>If the edges have a direction (following someone, a web link), only <code>adjacent[u].push_back(v)</code> is added: a <strong>directed</strong> graph.</li>
+        </ul>
+      </section>
+
+      <section class="paso-leccion" id="codigo" data-titulo="Full code and practice">
+        <h2>Full C++ code</h2>
+        <p>Compile and run it with:</p>
+        <pre class="codigo"><span class="linea">g++ -std=c++17 -Wall -Wextra graph.cpp -o graph &amp;&amp; ./graph</span></pre>
+        <div data-codigo-completo="en/graph.cpp"></div>
+
+        <h2>Practice</h2>
+        <ol>
+          <li>Add a <code>parent</code> vector to <code>distances</code> and write <code>path(source, target)</code>, which returns the vertices of the shortest path.</li>
+          <li>Write <code>bool hasCycle() const</code> with a DFS: there's a cycle if you find an already visited neighbor that isn't the parent.</li>
+          <li>Make a directed version (<code>addArc</code>) and write the topological order with DFS: each vertex is written down when its call ends.</li>
+          <li>Write <code>bool isBipartite() const</code>: color with BFS alternating two colors and check that no neighbor has the same one.</li>
+          <li>Represent the graph with a <code>vector&lt;vector&lt;bool&gt;&gt;</code> matrix and compare the time of <code>bfs</code> with 5000 vertices and few edges.</li>
+        </ol>
+
+        <div id="navegacion-temas"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>Open project on <a href="https://github.com/JMoisesCT/learn-data-structures">GitHub</a>. Found a mistake? Open an issue.</span>
+      <span class="pie-autor">Made by <a href="https://github.com/JMoisesCT">Moisés C.</a></span>
+    </div>
+  </footer>
+
+  <script src="../../../assets/js/visualizador.js"></script>
+  <script src="../../../temas/grafos/grafos.js"></script>
+</body>
+</html>

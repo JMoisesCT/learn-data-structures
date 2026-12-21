@@ -113,3 +113,5 @@ Nombres en inglés de los identificadores de los ejemplos (`ejemplos/cpp/en/`), 
 | Representación de grafos | `GrafoMatriz` / `GrafoLista` / `matriz` / `adyacentes` / `dirigido` | `MatrixGraph` / `ListGraph` / `matrix` / `adjacent` / `directed` |
 | Representación de grafos | `agregarArista` / `eliminarArista` / `hayArista` / `vecinos` / `validar` / `quitar` | `addEdge` / `removeEdge` / `hasEdge` / `neighbors` / `validate` / `eraseValue` |
 | Representación de grafos | `cantidadVertices` / `mostrar` / `aristas` / `arcos` / lazo / grado | `vertexCount` / `show` / `edges` / `arcs` / self-loop / degree |
+| Grafos | `Grafo` / `distancias` / `dfsRecursivo` / `visitar` / `contarComponentes` | `Graph` / `distances` / `recursiveDfs` / `visit` / `countComponents` |
+| Grafos | `origen` / `visitado` / `orden` / `cola` / `pila` / `componentes` / `islas` | `source` / `visited` / `order` / `queue` / `stack` / `components` / `islands` |

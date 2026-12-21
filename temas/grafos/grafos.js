@@ -24,8 +24,19 @@
   const EJEMPLO = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5], [3, 6], [4, 6], [5, 7], [6, 7]];
   const ISLAS = [[0, 1], [1, 2], [0, 2], [3, 4], [5, 6], [6, 7]];
 
-  // Copia exacta de las funciones de ejemplos/cpp/grafos.cpp.
-  const CODIGO = {
+  const tr = DS.tr;
+  // Nombre de cada función en el idioma de la página (las claves quedan en español).
+  const F = tr({}, { agregarArista: "addEdge", distancias: "distances", dfsRecursivo: "recursiveDfs", contarComponentes: "countComponents", validar: "validate", visitar: "visit" });
+  const nombreF = (clave) => F[clave] || clave;
+
+  // Nombres que se dibujan. Los estados usan los de español y se traducen al pintar.
+  const NOMBRES = { vértices: "vertices", aristas: "edges", origen: "source", componentes: "components" };
+  const ident = (k) => tr(k, NOMBRES[k] || k);
+  const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
+
+  // Copia exacta de las funciones de ejemplos/cpp/grafos.cpp (y de
+  // ejemplos/cpp/en/graph.cpp, con las mismas claves y líneas).
+  const CODIGO = DS.tr({
     agregarArista: `
       bool agregarArista(int u, int v) {
           validar(u);
@@ -138,7 +149,120 @@
           }
           return componentes;
       }`,
-  };
+  }, {
+    agregarArista: `
+      bool addEdge(int u, int v) {
+          validate(u);
+          validate(v);
+          if (u == v || std::find(adjacent[u].begin(), adjacent[u].end(), v) != adjacent[u].end()) {
+              return false;
+          }
+          adjacent[u].push_back(v);
+          adjacent[v].push_back(u);
+          return true;
+      }`,
+    validar: `
+      void validate(int u) const {
+          if (u < 0 || u >= vertexCount()) {
+              throw std::out_of_range("invalid vertex");
+          }
+      }`,
+    bfs: `
+      std::vector<int> bfs(int source) const {
+          validate(source);
+          std::vector<bool> visited(adjacent.size(), false);
+          std::vector<int> order;
+          std::queue<int> queue;
+          visited[source] = true;
+          queue.push(source);
+          while (!queue.empty()) {
+              int u = queue.front();
+              queue.pop();
+              order.push_back(u);
+              for (int v : adjacent[u]) {
+                  if (!visited[v]) {
+                      visited[v] = true;
+                      queue.push(v);
+                  }
+              }
+          }
+          return order;
+      }`,
+    distancias: `
+      std::vector<int> distances(int source) const {
+          validate(source);
+          std::vector<int> dist(adjacent.size(), -1);
+          std::queue<int> queue;
+          dist[source] = 0;
+          queue.push(source);
+          while (!queue.empty()) {
+              int u = queue.front();
+              queue.pop();
+              for (int v : adjacent[u]) {
+                  if (dist[v] == -1) {
+                      dist[v] = dist[u] + 1;
+                      queue.push(v);
+                  }
+              }
+          }
+          return dist;
+      }`,
+    dfs: `
+      std::vector<int> dfs(int source) const {
+          validate(source);
+          std::vector<bool> visited(adjacent.size(), false);
+          std::vector<int> order;
+          std::stack<int> stack;
+          stack.push(source);
+          while (!stack.empty()) {
+              int u = stack.top();
+              stack.pop();
+              if (visited[u]) {
+                  continue;  // already visited through another path
+              }
+              visited[u] = true;
+              order.push_back(u);
+              // In reverse, so the first neighbor ends up on top and leaves first.
+              for (auto it = adjacent[u].rbegin(); it != adjacent[u].rend(); ++it) {
+                  if (!visited[*it]) {
+                      stack.push(*it);
+                  }
+              }
+          }
+          return order;
+      }`,
+    dfsRecursivo: `
+      std::vector<int> recursiveDfs(int source) const {
+          validate(source);
+          std::vector<bool> visited(adjacent.size(), false);
+          std::vector<int> order;
+          visit(source, visited, order);
+          return order;
+      }`,
+    visitar: `
+      void visit(int u, std::vector<bool>& visited, std::vector<int>& order) const {
+          visited[u] = true;
+          order.push_back(u);
+          for (int v : adjacent[u]) {
+              if (!visited[v]) {
+                  visit(v, visited, order);
+              }
+          }
+      }`,
+    contarComponentes: `
+      int countComponents() const {
+          std::vector<bool> visited(adjacent.size(), false);
+          std::vector<int> order;
+          int components = 0;
+          for (int u = 0; u < vertexCount(); u++) {
+              if (!visited[u]) {
+                  visit(u, visited, order);
+                  components++;
+              }
+          }
+          return components;
+      }`,
+  });
 
   // ------------------------------------------------------------------
   // Estado: la lista de adyacencia, las estructuras del recorrido y marcas
@@ -176,9 +300,11 @@
   function validarAnimado(s, u, C, linea, paso, vars) {
     if (u >= 0 && u < N) return true;
     ver(s, { vars, error: true });
-    paso(C, linea, `validar(${u}): el grafo tiene los vértices 0 a ${N - 1}.`);
+    paso(C, linea, tr(`validar(${u}): el grafo tiene los vértices 0 a ${N - 1}.`,
+      `validate(${u}): the graph has vertices 0 to ${N - 1}.`));
     ver(s, { vars, error: true, invalido: true });
-    paso("validar", 3, `${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, adyacentes[${u}] leería memoria fuera del vector.`, "error");
+    paso("validar", 3, tr(`${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, adyacentes[${u}] leería memoria fuera del vector.`,
+      `${u} isn't a vertex: throw std::out_of_range("invalid vertex"). Without validating, adjacent[${u}] would read memory outside the vector.`), "error");
     return false;
   }
 
@@ -194,28 +320,35 @@
     if (!validarAnimado(s, v, C, 3, paso, vars)) return;
     if (u === v) {
       ver(s, { vars, u, error: true, salida: "false" });
-      paso(C, 5, `u == v: sería un lazo, una arista del ${u} a sí mismo. Este grafo no los acepta: devuelve false.`, "error");
+      paso(C, 5, tr(`u == v: sería un lazo, una arista del ${u} a sí mismo. Este grafo no los acepta: devuelve false.`,
+        `u == v: it would be a self-loop, an edge from ${u} to itself. This graph doesn't accept them: it returns false.`), "error");
       return;
     }
     const j = s.ady[u].indexOf(v);
     if (j >= 0) {
       ver(s, { vars, u, v, fila: u, buscando: s.ady[u].slice(0, j + 1), chip: j, arista: clave(u, v), error: true, salida: "false" });
-      paso(C, 5, `std::find recorre la lista del ${u} y encuentra el ${v} en la posición ${j}: la arista ya está. Devuelve false.`, "error");
+      paso(C, 5, tr(`std::find recorre la lista del ${u} y encuentra el ${v} en la posición ${j}: la arista ya está. Devuelve false.`,
+        `std::find walks ${u}'s list and finds ${v} at position ${j}: the edge is already there. It returns false.`), "error");
       return;
     }
     ver(s, { vars, u, v, fila: u, buscando: s.ady[u].slice() });
     paso(C, 4, s.ady[u].length
-      ? `std::find recorre la lista del ${u} (${s.ady[u].length} vecino${s.ady[u].length === 1 ? "" : "s"}) y no encuentra el ${v}: O(grado). La arista es nueva.`
-      : `La lista del ${u} está vacía: std::find no encuentra nada. La arista es nueva.`);
+      ? tr(`std::find recorre la lista del ${u} (${s.ady[u].length} vecino${s.ady[u].length === 1 ? "" : "s"}) y no encuentra el ${v}: O(grado). La arista es nueva.`,
+        `std::find walks ${u}'s list (${s.ady[u].length} neighbor${s.ady[u].length === 1 ? "" : "s"}) and doesn't find ${v}: O(degree). The edge is new.`)
+      : tr(`La lista del ${u} está vacía: std::find no encuentra nada. La arista es nueva.`,
+        `${u}'s list is empty: std::find finds nothing. The edge is new.`));
     s.ady[u].push(v);
     ver(s, { vars, u, v, fila: u, chip: s.ady[u].length - 1, desdeVertice: v });
-    paso(C, 7, `adyacentes[${u}].push_back(${v}): el ${v} entra a la lista del ${u}. Con eso solo, se podría ir del ${u} al ${v}, pero no volver.`);
+    paso(C, 7, tr(`adyacentes[${u}].push_back(${v}): el ${v} entra a la lista del ${u}. Con eso solo, se podría ir del ${u} al ${v}, pero no volver.`,
+      `adjacent[${u}].push_back(${v}): ${v} goes into ${u}'s list. With only that, you could go from ${u} to ${v}, but not back.`));
     s.ady[v].push(u);
     ver(s, { vars, u, v, fila: v, chip: s.ady[v].length - 1, desdeVertice: u, arista: clave(u, v) });
-    paso(C, 8, `adyacentes[${v}].push_back(${u}): y el ${u} a la del ${v}. Como es no dirigido, cada arista aparece dos veces en las listas.`);
+    paso(C, 8, tr(`adyacentes[${v}].push_back(${u}): y el ${u} a la del ${v}. Como es no dirigido, cada arista aparece dos veces en las listas.`,
+      `adjacent[${v}].push_back(${u}): and ${u} into ${v}'s. Since it's undirected, each edge shows up twice in the lists.`));
     const e = EJE(s);
     ver(s, { vars: { aristas: e }, arista: clave(u, v), salida: "true" });
-    paso(C, 9, `Devuelve true. ${e} aristas: la suma de los largos de las listas es ${2 * e}, el doble.`, "exito");
+    paso(C, 9, tr(`Devuelve true. ${e} aristas: la suma de los largos de las listas es ${2 * e}, el doble.`,
+      `Returns true. ${e} edges: the lengths of the lists add up to ${2 * e}, twice as many.`), "exito");
   }
 
   const EJE = (s) => s.ady.reduce((t, xs) => t + xs.length, 0) / 2;
@@ -232,34 +365,40 @@
     const { est, rec } = s;
     const vars = (extra) => Object.assign({ origen }, extra);
     ver(s, { vars: vars() });
-    paso(C, 5, "visitado empieza todo en false; orden y cola, vacíos.");
+    paso(C, 5, tr("visitado empieza todo en false; orden y cola, vacíos.",
+      "visited starts all false; order and queue, empty."));
     est.visitado[origen] = true;
     est.cola.push({ id: nuevaId(s, "c"), v: origen });
     rec.estado[origen] = "descubierto";
     ver(s, { vars: vars(), desdeVertice: origen, marcado: origen });
-    paso(C, 7, `visitado[${origen}] = true y cola.push(${origen}): el origen es el primero en la cola. Se marca al entrar, así nadie lo vuelve a encolar.`);
+    paso(C, 7, tr(`visitado[${origen}] = true y cola.push(${origen}): el origen es el primero en la cola. Se marca al entrar, así nadie lo vuelve a encolar.`,
+      `visited[${origen}] = true and queue.push(${origen}): the source is the first in the queue. It's marked when it enters, so nobody enqueues it again.`));
     let vuelta = 0;
     while (est.cola.length) {
       vuelta++;
       const sale = est.cola.shift();
       const u = sale.v;
       ver(s, { vars: vars({ u }), u, vueltas: { 8: vuelta } });
-      paso(C, 10, `u = cola.front() y cola.pop(): sale el ${u}, el que lleva más tiempo esperando. cola = ${textoCola(s, "cola")}.`);
+      paso(C, 10, tr(`u = cola.front() y cola.pop(): sale el ${u}, el que lleva más tiempo esperando. cola = ${textoCola(s, "cola")}.`,
+        `u = queue.front() and queue.pop(): ${u} leaves, the one that has been waiting the longest. queue = ${textoCola(s, "cola")}.`));
       est.orden.push({ id: nuevaId(s, "o"), v: u, de: sale.id });
       rec.estado[u] = "hecho";
       ver(s, { vars: vars({ u }), u, fila: u, vueltas: { 8: vuelta } });
       const grado = s.ady[u].length;
-      paso(C, 11, `orden.push_back(${u}): orden = ${textoCola(s, "orden")}. `
-        + (grado === 0 ? "Ahora se mira su lista de vecinos." : grado === 1 ? "Ahora se mira su único vecino." : `Ahora se miran sus ${grado} vecinos, en el orden de su lista.`));
+      paso(C, 11, tr(`orden.push_back(${u}): orden = ${textoCola(s, "orden")}. `
+        + (grado === 0 ? "Ahora se mira su lista de vecinos." : grado === 1 ? "Ahora se mira su único vecino." : `Ahora se miran sus ${grado} vecinos, en el orden de su lista.`),
+      `order.push_back(${u}): order = ${textoCola(s, "orden")}. `
+        + (grado === 0 ? "Now its list of neighbors is looked at." : grado === 1 ? "Now its only neighbor is looked at." : `Now its ${grado} neighbors are looked at, in the order of its list.`)));
       if (!s.ady[u].length) {
         ver(s, { vars: vars({ u }), u, fila: u, vueltas: { 8: vuelta, 12: 0 } });
-        paso(C, 12, `La lista del ${u} está vacía: no tiene vecinos.`);
+        paso(C, 12, tr(`La lista del ${u} está vacía: no tiene vecinos.`, `${u}'s list is empty: it has no neighbors.`));
       }
       s.ady[u].forEach((v, j) => {
         const base = { vars: vars({ u, v }), u, v, fila: u, chip: j, arista: clave(u, v), vueltas: { 8: vuelta, 12: j + 1 } };
         if (est.visitado[v]) {
           ver(s, base);
-          paso(C, 13, `¿visitado[${v}]? Sí: el ${v} ya ${rec.estado[v] === "hecho" ? "salió de la cola" : "está en la cola"}. Se salta.`);
+          paso(C, 13, tr(`¿visitado[${v}]? Sí: el ${v} ya ${rec.estado[v] === "hecho" ? "salió de la cola" : "está en la cola"}. Se salta.`,
+            `visited[${v}]? Yes: ${v} ${rec.estado[v] === "hecho" ? "already left the queue" : "is already in the queue"}. It's skipped.`));
           return;
         }
         est.visitado[v] = true;
@@ -267,14 +406,17 @@
         rec.estado[v] = "descubierto";
         rec.arbol.push(clave(u, v));
         ver(s, Object.assign(base, { marcado: v }));
-        paso(C, 15, `¿visitado[${v}]? No: visitado[${v}] = true y cola.push(${v}). Espera detrás de los que ya estaban: cola = ${textoCola(s, "cola")}.`);
+        paso(C, 15, tr(`¿visitado[${v}]? No: visitado[${v}] = true y cola.push(${v}). Espera detrás de los que ya estaban: cola = ${textoCola(s, "cola")}.`,
+          `visited[${v}]? No: visited[${v}] = true and queue.push(${v}). It waits behind the ones already there: queue = ${textoCola(s, "cola")}.`));
       });
     }
     const faltan = est.visitado.map((x, k) => (x ? null : k)).filter((k) => k != null);
     ver(s, { vars: vars(), salida: lista(est.orden.map((x) => x.v)), vueltas: { 8: vuelta } });
     paso(C, 19, faltan.length
-      ? `La cola quedó vacía: devuelve orden. No se llegó a ${faltan.join(", ")}: no hay camino desde el ${origen}.`
-      : `La cola quedó vacía: devuelve orden. Primero el ${origen}, después sus vecinos, después los vecinos de esos… por capas.`, "exito");
+      ? tr(`La cola quedó vacía: devuelve orden. No se llegó a ${faltan.join(", ")}: no hay camino desde el ${origen}.`,
+        `The queue is empty: it returns order. ${faltan.join(", ")} ${faltan.length === 1 ? "wasn't" : "weren't"} reached: there's no path from ${origen}.`)
+      : tr(`La cola quedó vacía: devuelve orden. Primero el ${origen}, después sus vecinos, después los vecinos de esos… por capas.`,
+        `The queue is empty: it returns order. First ${origen}, then its neighbors, then the neighbors of those… by layers.`), "exito");
   }
 
   function animarDistancias(s, origen, paso) {
@@ -285,12 +427,14 @@
     const { est, rec } = s;
     const vars = (extra) => Object.assign({ origen }, extra);
     ver(s, { vars: vars() });
-    paso(C, 4, "dist empieza todo en −1 (todavía no se llegó) y la cola, vacía. dist hace de visitado.");
+    paso(C, 4, tr("dist empieza todo en −1 (todavía no se llegó) y la cola, vacía. dist hace de visitado.",
+      "dist starts all at −1 (not reached yet) and the queue, empty. dist works as visited."));
     est.dist[origen] = 0;
     est.cola.push({ id: nuevaId(s, "c"), v: origen });
     rec.estado[origen] = "descubierto";
     ver(s, { vars: vars(), desdeVertice: origen, marcado: origen });
-    paso(C, 6, `dist[${origen}] = 0 y cola.push(${origen}): el origen está a 0 aristas de sí mismo.`);
+    paso(C, 6, tr(`dist[${origen}] = 0 y cola.push(${origen}): el origen está a 0 aristas de sí mismo.`,
+      `dist[${origen}] = 0 and queue.push(${origen}): the source is 0 edges away from itself.`));
     let vuelta = 0;
     while (est.cola.length) {
       vuelta++;
@@ -298,13 +442,16 @@
       rec.estado[u] = "hecho";
       ver(s, { vars: vars({ u }), u, fila: u, vueltas: { 7: vuelta } });
       const sinDistancia = s.ady[u].filter((v) => est.dist[v] === -1).length;
-      paso(C, 9, `Sale el ${u}, a distancia ${est.dist[u]}. `
-        + (sinDistancia ? `Sus vecinos sin distancia quedan a ${est.dist[u] + 1}.` : "Todos sus vecinos ya tienen distancia: no cambia nada."));
+      paso(C, 9, tr(`Sale el ${u}, a distancia ${est.dist[u]}. `
+        + (sinDistancia ? `Sus vecinos sin distancia quedan a ${est.dist[u] + 1}.` : "Todos sus vecinos ya tienen distancia: no cambia nada."),
+      `${u} leaves, at distance ${est.dist[u]}. `
+        + (sinDistancia ? `Its neighbors without a distance end up at ${est.dist[u] + 1}.` : "All its neighbors already have a distance: nothing changes.")));
       s.ady[u].forEach((v, j) => {
         const base = { vars: vars({ u, v }), u, v, fila: u, chip: j, arista: clave(u, v), vueltas: { 7: vuelta, 10: j + 1 } };
         if (est.dist[v] !== -1) {
           ver(s, base);
-          paso(C, 11, `dist[${v}] ya es ${est.dist[v]}: se llegó antes por un camino igual o más corto. Se salta.`);
+          paso(C, 11, tr(`dist[${v}] ya es ${est.dist[v]}: se llegó antes por un camino igual o más corto. Se salta.`,
+            `dist[${v}] is already ${est.dist[v]}: it was reached before through an equal or shorter path. It's skipped.`));
           return;
         }
         est.dist[v] = est.dist[u] + 1;
@@ -312,14 +459,17 @@
         rec.estado[v] = "descubierto";
         rec.arbol.push(clave(u, v));
         ver(s, Object.assign(base, { marcado: v }));
-        paso(C, 13, `dist[${v}] = dist[${u}] + 1 = ${est.dist[v]} y cola.push(${v}). La cola siempre tiene la capa actual delante de la siguiente.`);
+        paso(C, 13, tr(`dist[${v}] = dist[${u}] + 1 = ${est.dist[v]} y cola.push(${v}). La cola siempre tiene la capa actual delante de la siguiente.`,
+          `dist[${v}] = dist[${u}] + 1 = ${est.dist[v]} and queue.push(${v}). The queue always has the current layer in front of the next one.`));
       });
     }
     ver(s, { vars: vars(), salida: lista(est.dist), vueltas: { 7: vuelta } });
     const lejos = Math.max(...est.dist);
     paso(C, 17, est.dist.includes(-1)
-      ? `Devuelve dist. Los −1 no tienen camino desde el ${origen}; el más lejano está a ${lejos} arista${lejos === 1 ? "" : "s"}.`
-      : `Devuelve dist: cada número es el camino más corto (en aristas) desde el ${origen}. El más lejano está a ${lejos}.`, "exito");
+      ? tr(`Devuelve dist. Los −1 no tienen camino desde el ${origen}; el más lejano está a ${lejos} arista${lejos === 1 ? "" : "s"}.`,
+        `Returns dist. The −1s have no path from ${origen}; the farthest one is ${lejos} edge${lejos === 1 ? "" : "s"} away.`)
+      : tr(`Devuelve dist: cada número es el camino más corto (en aristas) desde el ${origen}. El más lejano está a ${lejos}.`,
+        `Returns dist: each number is the shortest path (in edges) from ${origen}. The farthest one is ${lejos} away.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -334,11 +484,13 @@
     const { est, rec } = s;
     const vars = (extra) => Object.assign({ origen }, extra);
     ver(s, { vars: vars() });
-    paso(C, 5, "visitado empieza todo en false; orden y pila, vacíos.");
+    paso(C, 5, tr("visitado empieza todo en false; orden y pila, vacíos.",
+      "visited starts all false; order and stack, empty."));
     est.pila.push({ id: nuevaId(s, "p"), v: origen, padre: null });
     rec.estado[origen] = "descubierto";
     ver(s, { vars: vars(), desdeVertice: origen });
-    paso(C, 6, `pila.push(${origen}): el origen es el primero en la pila. Todavía no se marca: se marca al salir.`);
+    paso(C, 6, tr(`pila.push(${origen}): el origen es el primero en la pila. Todavía no se marca: se marca al salir.`,
+      `stack.push(${origen}): the source is the first in the stack. It isn't marked yet: it's marked when it leaves.`));
     let vuelta = 0;
     while (est.pila.length) {
       vuelta++;
@@ -346,34 +498,39 @@
       const u = sale.v;
       if (est.visitado[u]) {
         ver(s, { vars: vars({ u }), u, vueltas: { 7: vuelta }, repetido: true });
-        paso(C, 11, `Sale el ${u} (pila.top() y pila.pop()), pero ya está visitado: entró dos veces a la pila. continue: se descarta.`);
+        paso(C, 11, tr(`Sale el ${u} (pila.top() y pila.pop()), pero ya está visitado: entró dos veces a la pila. continue: se descarta.`,
+          `${u} leaves (stack.top() and stack.pop()), but it's already visited: it entered the stack twice. continue: it's discarded.`));
         continue;
       }
       ver(s, { vars: vars({ u }), u, vueltas: { 7: vuelta } });
-      paso(C, 9, `u = pila.top() y pila.pop(): sale el ${u}, el último que entró. pila = ${textoCola(s, "pila")}.`);
+      paso(C, 9, tr(`u = pila.top() y pila.pop(): sale el ${u}, el último que entró. pila = ${textoCola(s, "pila")}.`,
+        `u = stack.top() and stack.pop(): ${u} leaves, the last one that went in. stack = ${textoCola(s, "pila")}.`));
       est.visitado[u] = true;
       est.orden.push({ id: nuevaId(s, "o"), v: u, de: sale.id });
       rec.estado[u] = "hecho";
       if (sale.padre != null) rec.arbol.push(clave(sale.padre, u));
       ver(s, { vars: vars({ u }), u, fila: u, marcado: u, vueltas: { 7: vuelta } });
-      paso(C, 14, `visitado[${u}] = true y orden.push_back(${u}): orden = ${textoCola(s, "orden")}.`);
+      paso(C, 14, tr(`visitado[${u}] = true y orden.push_back(${u}): orden = ${textoCola(s, "orden")}.`,
+        `visited[${u}] = true and order.push_back(${u}): order = ${textoCola(s, "orden")}.`));
       const vecinos = s.ady[u];
       for (let j = vecinos.length - 1, k = 1; j >= 0; j--, k++) {
         const v = vecinos[j];
         const base = { vars: vars({ u, "*it": v }), u, v, fila: u, chip: j, arista: clave(u, v), vueltas: { 7: vuelta, 16: k } };
         if (est.visitado[v]) {
           ver(s, base);
-          paso(C, 17, `*it = ${v}: ya visitado, no se apila.`);
+          paso(C, 17, tr(`*it = ${v}: ya visitado, no se apila.`, `*it = ${v}: already visited, it isn't pushed.`));
           continue;
         }
         est.pila.push({ id: nuevaId(s, "p"), v, padre: u, de: `a${u}-${v}` });
         if (rec.estado[v] !== "hecho") rec.estado[v] = "descubierto";
         ver(s, base);
-        paso(C, 18, `*it = ${v}: no visitado, pila.push(${v})${j === 0 ? `. Fue el último en entrar: es el primer vecino de la lista y sale primero` : ""}. pila = ${textoCola(s, "pila")}.`);
+        paso(C, 18, tr(`*it = ${v}: no visitado, pila.push(${v})${j === 0 ? `. Fue el último en entrar: es el primer vecino de la lista y sale primero` : ""}. pila = ${textoCola(s, "pila")}.`,
+          `*it = ${v}: not visited, stack.push(${v})${j === 0 ? `. It was the last to go in: it's the first neighbor in the list and it comes out first` : ""}. stack = ${textoCola(s, "pila")}.`));
       }
     }
     ver(s, { vars: vars(), salida: lista(est.orden.map((x) => x.v)), vueltas: { 7: vuelta } });
-    paso(C, 22, `La pila quedó vacía: devuelve orden. Fue por un camino hasta el fondo antes de volver: ${lista(est.orden.map((x) => x.v))}.`, "exito");
+    paso(C, 22, tr(`La pila quedó vacía: devuelve orden. Fue por un camino hasta el fondo antes de volver: ${lista(est.orden.map((x) => x.v))}.`,
+      `The stack is empty: it returns order. It went down a path all the way before coming back: ${lista(est.orden.map((x) => x.v))}.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -386,13 +543,14 @@
     if (!validarAnimado(s, origen, C, 2, paso, { origen })) return;
     empezar(s, { visitado: Array(N).fill(false), orden: [] });
     const { est, rec } = s;
-    const pila = [`dfsRecursivo(${origen})`];
+    const pila = [`${nombreF("dfsRecursivo")}(${origen})`];
     const llamadas = [];
     ver(s, { vars: { origen }, pila: pila.slice() });
-    paso(C, 4, "visitado empieza todo en false y orden, vacío. No hace falta una pila: la recursión usa la de llamadas.");
+    paso(C, 4, tr("visitado empieza todo en false y orden, vacío. No hace falta una pila: la recursión usa la de llamadas.",
+      "visited starts all false and order, empty. No stack is needed: the recursion uses the call stack."));
 
     function visitar(u, nivel, padre) {
-      pila.push(`visitar(${u})`);
+      pila.push(`${nombreF("visitar")}(${u})`);
       llamadas.push(u);
       const mostrar = (o) => ver(s, Object.assign({ vars: { u }, pila: pila.slice(), llamadas: llamadas.slice(), nivel }, o));
       est.visitado[u] = true;
@@ -400,28 +558,33 @@
       rec.estado[u] = "descubierto";
       if (padre != null) rec.arbol.push(clave(padre, u));
       mostrar({ u, fila: u, marcado: u });
-      paso("visitar", 3, `visitar(${u}): visitado[${u}] = true y orden.push_back(${u}). orden = ${textoCola(s, "orden")}.`);
+      paso("visitar", 3, tr(`visitar(${u}): visitado[${u}] = true y orden.push_back(${u}). orden = ${textoCola(s, "orden")}.`,
+        `visit(${u}): visited[${u}] = true and order.push_back(${u}). order = ${textoCola(s, "orden")}.`));
       s.ady[u].forEach((v, j) => {
         const base = { vars: { u, v }, u, v, fila: u, chip: j, arista: clave(u, v), vueltas: { 4: j + 1 } };
         if (est.visitado[v]) {
           mostrar(base);
-          paso("visitar", 5, `¿visitado[${v}]? Sí: el ${v} ya se visitó. Sigue con el próximo vecino del ${u}.`);
+          paso("visitar", 5, tr(`¿visitado[${v}]? Sí: el ${v} ya se visitó. Sigue con el próximo vecino del ${u}.`,
+            `visited[${v}]? Yes: ${v} was already visited. It goes on with ${u}'s next neighbor.`));
           return;
         }
         mostrar(base);
-        paso("visitar", 6, `¿visitado[${v}]? No: visitar(${v}). El ${u} queda esperando en la pila de llamadas, en su vecino ${j + 1} de ${s.ady[u].length}.`);
+        paso("visitar", 6, tr(`¿visitado[${v}]? No: visitar(${v}). El ${u} queda esperando en la pila de llamadas, en su vecino ${j + 1} de ${s.ady[u].length}.`,
+          `visited[${v}]? No: visit(${v}). ${u} is left waiting on the call stack, at its neighbor ${j + 1} of ${s.ady[u].length}.`));
         visitar(v, nivel + 1, u);
       });
       rec.estado[u] = "hecho";
       mostrar({ u, fila: u, vueltas: { 4: s.ady[u].length } });
-      paso("visitar", 9, `visitar(${u}) termina: no le quedan vecinos sin visitar. ${pila.length > 2 ? `Retrocede al ${llamadas[llamadas.length - 2]}, que sigue con sus vecinos.` : "Era la primera llamada: vuelve a dfsRecursivo."}`);
+      paso("visitar", 9, tr(`visitar(${u}) termina: no le quedan vecinos sin visitar. ${pila.length > 2 ? `Retrocede al ${llamadas[llamadas.length - 2]}, que sigue con sus vecinos.` : "Era la primera llamada: vuelve a dfsRecursivo."}`,
+        `visit(${u}) ends: it has no unvisited neighbors left. ${pila.length > 2 ? `It backtracks to ${llamadas[llamadas.length - 2]}, which goes on with its neighbors.` : "It was the first call: it returns to recursiveDfs."}`));
       pila.pop();
       llamadas.pop();
     }
 
     visitar(origen, 1, null);
     ver(s, { vars: { origen }, pila: pila.slice(), salida: lista(est.orden.map((x) => x.v)) });
-    paso(C, 6, `Devuelve orden = ${lista(est.orden.map((x) => x.v))}: el mismo que con la pila a mano.`, "exito");
+    paso(C, 6, tr(`Devuelve orden = ${lista(est.orden.map((x) => x.v))}: el mismo que con la pila a mano.`,
+      `Returns order = ${lista(est.orden.map((x) => x.v))}: the same as with the hand-made stack.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -442,11 +605,13 @@
     const { est, rec } = s;
     let componentes = 0;
     ver(s, { vars: { componentes } });
-    paso(C, 4, "visitado en false, orden vacío y componentes = 0. Se prueba arrancar desde cada vértice, en orden.");
+    paso(C, 4, tr("visitado en false, orden vacío y componentes = 0. Se prueba arrancar desde cada vértice, en orden.",
+      "visited all false, order empty and components = 0. It tries starting from each vertex, in order."));
     for (let u = 0; u < N; u++) {
       if (est.visitado[u]) {
         ver(s, { vars: { u, componentes }, u, vueltas: { 5: u + 1 } });
-        paso(C, 6, `u = ${u}: ya visitado, es de la componente ${rec.comp[u] + 1}. No arranca nada nuevo.`);
+        paso(C, 6, tr(`u = ${u}: ya visitado, es de la componente ${rec.comp[u] + 1}. No arranca nada nuevo.`,
+          `u = ${u}: already visited, it belongs to component ${rec.comp[u] + 1}. Nothing new starts.`));
         continue;
       }
       const isla = visitarDirecto(s, u, est.visitado, []);
@@ -457,15 +622,18 @@
       });
       for (const x of isla) for (const y of s.ady[x]) if (x < y) rec.arbol.push(clave(x, y));
       ver(s, { vars: { u, componentes }, u, isla, vueltas: { 5: u + 1 } });
-      paso(C, 7, `u = ${u}, sin visitar: visitar(${u}) recorre todo lo que se alcanza desde él: ${lista(isla)}. Es una isla del grafo.`);
+      paso(C, 7, tr(`u = ${u}, sin visitar: visitar(${u}) recorre todo lo que se alcanza desde él: ${lista(isla)}. Es una isla del grafo.`,
+        `u = ${u}, unvisited: visit(${u}) walks everything reachable from it: ${lista(isla)}. It's an island of the graph.`));
       componentes++;
       ver(s, { vars: { u, componentes }, cambio: ["componentes"], u, vueltas: { 5: u + 1 } });
-      paso(C, 8, `componentes++: van ${componentes}.`);
+      paso(C, 8, tr(`componentes++: van ${componentes}.`, `components++: ${componentes} so far.`));
     }
     ver(s, { vars: { componentes }, salida: String(componentes), vueltas: { 5: N } });
     paso(C, 11, componentes === 1
-      ? "Devuelve 1: desde cualquier vértice se llega a todos. El grafo es conexo."
-      : `Devuelve ${componentes}: hay ${componentes} grupos de vértices que no se conectan entre sí.`, "exito");
+      ? tr("Devuelve 1: desde cualquier vértice se llega a todos. El grafo es conexo.",
+        "Returns 1: from any vertex you can reach all of them. The graph is connected.")
+      : tr(`Devuelve ${componentes}: hay ${componentes} grupos de vértices que no se conectan entre sí.`,
+        `Returns ${componentes}: there are ${componentes} groups of vertices that aren't connected to each other.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -476,11 +644,11 @@
 
   // Las estructuras que se ven a la derecha, en este orden.
   const FILAS = [
-    ["cola", "cola (sale la de la izquierda)"],
-    ["pila", "pila (el tope es el de la derecha)"],
-    ["visitado", "visitado"],
+    ["cola", tr("cola (sale la de la izquierda)", "queue (the left one leaves)")],
+    ["pila", tr("pila (el tope es el de la derecha)", "stack (the top is the right one)")],
+    ["visitado", tr("visitado", "visited")],
     ["dist", "dist"],
-    ["orden", "orden"],
+    ["orden", tr("orden", "order")],
   ];
 
   function medidas(s) {
@@ -527,7 +695,7 @@
       fila.style.top = `${ADY_Y + v * FILA}px`;
       lienzo.append(fila);
     }
-    lienzo.append(el("span", { class: "gtitulo gtitulo-ady", text: "adyacentes" }));
+    lienzo.append(el("span", { class: "gtitulo gtitulo-ady", text: tr("adyacentes", "adjacent") }));
     escenario.append(el("div", { class: "info-grafo", "data-alto-estable": true }), el("div", { class: "marco-grafo" }, lienzo));
     return lienzo;
   }
@@ -567,12 +735,12 @@
     // Arriba: llamadas en curso, variables y valor devuelto.
     escenario.querySelector(".info-grafo").replaceChildren(
       vis.pila && vis.pila.length > 1
-        ? el("div", { class: "pila-llamadas", "aria-label": "Llamadas en curso" },
+        ? el("div", { class: "pila-llamadas", "aria-label": tr("Llamadas en curso", "Calls in progress") },
           vis.pila.flatMap((texto, k) => [k ? "›" : "", el("span", { class: "llamada", text: texto })]))
         : "",
-      DS.variables(vis.vars || { vértices: N, aristas: EJE(s) }, vis.cambio),
+      DS.variables(traducirVars(vis.vars || { vértices: N, aristas: EJE(s) }), (vis.cambio || []).map(ident)),
       vis.salida != null
-        ? el("div", { class: "salida-valor" }, "devuelve", el("div", { class: `celda ${vis.salida === "false" ? "error" : "encontrada"}`, text: vis.salida }))
+        ? el("div", { class: "salida-valor" }, tr("devuelve", "returns"), el("div", { class: `celda ${vis.salida === "false" ? "error" : "encontrada"}`, text: vis.salida }))
         : "");
 
     // Aristas: una por par, a medias si solo está en una de las dos listas.
@@ -757,15 +925,15 @@
 
   const U = { id: "u", etiqueta: "u", min: 0, max: 9, valor: 6 };
   const V = { id: "v", etiqueta: "v", min: 0, max: 9, valor: 7 };
-  const ORIGEN = { id: "origen", etiqueta: "origen", min: 0, max: 9, valor: 0 };
+  const ORIGEN = { id: "origen", etiqueta: tr("origen", "source"), min: 0, max: 9, valor: 0 };
 
   const OPS = {
-    agregarArista: { etiqueta: "agregarArista(u, v)", usa: ["u", "v"], ejecutar(s, { u, v }, paso) { animarAgregar(s, u, v, paso); } },
-    bfs: { etiqueta: "bfs(origen)", usa: ["origen"], ejecutar(s, { origen }, paso) { animarBfs(s, origen, paso); } },
-    distancias: { etiqueta: "distancias(origen)", usa: ["origen"], ejecutar(s, { origen }, paso) { animarDistancias(s, origen, paso); } },
-    dfs: { etiqueta: "dfs(origen)", usa: ["origen"], ejecutar(s, { origen }, paso) { animarDfs(s, origen, paso); } },
-    dfsRecursivo: { etiqueta: "dfsRecursivo(origen)", usa: ["origen"], ejecutar(s, { origen }, paso) { animarDfsRecursivo(s, origen, paso); } },
-    contarComponentes: { etiqueta: "contarComponentes()", usa: [], ejecutar(s, args, paso) { animarComponentes(s, paso); } },
+    agregarArista: { etiqueta: tr("agregarArista(u, v)", "addEdge(u, v)"), usa: ["u", "v"], ejecutar(s, { u, v }, paso) { animarAgregar(s, u, v, paso); } },
+    bfs: { etiqueta: tr("bfs(origen)", "bfs(source)"), usa: ["origen"], ejecutar(s, { origen }, paso) { animarBfs(s, origen, paso); } },
+    distancias: { etiqueta: tr("distancias(origen)", "distances(source)"), usa: ["origen"], ejecutar(s, { origen }, paso) { animarDistancias(s, origen, paso); } },
+    dfs: { etiqueta: tr("dfs(origen)", "dfs(source)"), usa: ["origen"], ejecutar(s, { origen }, paso) { animarDfs(s, origen, paso); } },
+    dfsRecursivo: { etiqueta: tr("dfsRecursivo(origen)", "recursiveDfs(source)"), usa: ["origen"], ejecutar(s, { origen }, paso) { animarDfsRecursivo(s, origen, paso); } },
+    contarComponentes: { etiqueta: tr("contarComponentes()", "countComponents()"), usa: [], ejecutar(s, args, paso) { animarComponentes(s, paso); } },
   };
 
   // Fragmentos que muestra cada operación.
@@ -786,7 +954,7 @@
       incremental: true,
       dibujar,
       codigo: Object.fromEntries([...claves].map((k) => [k, CODIGO[k]])),
-      tituloCodigo: (k) => `Grafo::${k}()`,
+      tituloCodigo: (k) => `${tr("Grafo", "Graph")}::${nombreF(k)}()`,
       mensajeInicial: opciones.mensajeInicial,
       estadoInicial: opciones.estadoInicial,
       entradas: opciones.entradas,
@@ -799,7 +967,8 @@
     ops: ["agregarArista"],
     entradas: [U, V],
     estadoInicial: () => estadoDesde(EJEMPLO.slice(0, 8)),
-    mensajeInicial: "Cada vértice tiene su lista de vecinos. Agrega la arista 6–7 y después 5–7. Prueba también 1–4 (ya está) y 9–2 (no existe el 9).",
+    mensajeInicial: tr("Cada vértice tiene su lista de vecinos. Agrega la arista 6–7 y después 5–7. Prueba también 1–4 (ya está) y 9–2 (no existe el 9).",
+      "Each vertex has its list of neighbors. Add the edge 6–7 and then 5–7. Also try 1–4 (already there) and 9–2 (there's no 9)."),
   });
 
   // Paso 2: BFS.
@@ -807,7 +976,8 @@
     ops: ["bfs"],
     entradas: [ORIGEN],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "Recorre desde el 0: mira cómo la cola hace que primero salgan los vecinos del 0, después los vecinos de esos… Prueba también desde el 7.",
+    mensajeInicial: tr("Recorre desde el 0: mira cómo la cola hace que primero salgan los vecinos del 0, después los vecinos de esos… Prueba también desde el 7.",
+      "Traverse from 0: watch how the queue makes 0's neighbors come out first, then the neighbors of those… Also try from 7."),
   });
 
   // Paso 3: distancias.
@@ -815,7 +985,8 @@
     ops: ["distancias"],
     entradas: [ORIGEN],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "El mismo BFS anotando la distancia: cada capa tiene su color. ¿A cuántas aristas del 0 está el 7?",
+    mensajeInicial: tr("El mismo BFS anotando la distancia: cada capa tiene su color. ¿A cuántas aristas del 0 está el 7?",
+      "The same BFS writing down the distance: each layer has its color. How many edges away from 0 is 7?"),
   });
 
   // Paso 4: DFS con pila.
@@ -823,7 +994,8 @@
     ops: ["dfs"],
     entradas: [ORIGEN],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "Cambia la cola por una pila: el último que entra sale primero, y el recorrido se va lejos antes de volver. Compara el orden con el de BFS.",
+    mensajeInicial: tr("Cambia la cola por una pila: el último que entra sale primero, y el recorrido se va lejos antes de volver. Compara el orden con el de BFS.",
+      "Swap the queue for a stack: the last one in comes out first, and the traversal goes far before coming back. Compare the order with BFS's."),
   });
 
   // Paso 5: DFS recursivo.
@@ -831,7 +1003,8 @@
     ops: ["dfsRecursivo"],
     entradas: [ORIGEN],
     estadoInicial: () => estadoDesde(EJEMPLO),
-    mensajeInicial: "Sin pila a mano: cada visitar espera a que termine la llamada de su vecino. Mira la pila de llamadas arriba y cómo retrocede.",
+    mensajeInicial: tr("Sin pila a mano: cada visitar espera a que termine la llamada de su vecino. Mira la pila de llamadas arriba y cómo retrocede.",
+      "No hand-made stack: each visit waits for its neighbor's call to finish. Watch the call stack at the top and how it backtracks."),
   });
 
   // Paso 6: componentes.
@@ -839,7 +1012,8 @@
     ops: ["contarComponentes", "agregarArista"],
     entradas: [Object.assign({}, U, { valor: 2 }), Object.assign({}, V, { valor: 3 })],
     estadoInicial: () => estadoDesde(ISLAS),
-    mensajeInicial: "Tres islas. Cuéntalas; después une dos con agregarArista(2, 3) y vuelve a contar.",
+    mensajeInicial: tr("Tres islas. Cuéntalas; después une dos con agregarArista(2, 3) y vuelve a contar.",
+      "Three islands. Count them; then join two with addEdge(2, 3) and count again."),
   });
 
   // Paso 7: todo junto.
@@ -847,6 +1021,7 @@
     ops: ["agregarArista", "bfs", "distancias", "dfs", "contarComponentes"],
     entradas: [U, V, ORIGEN],
     estadoInicial: () => estadoDesde(ISLAS.slice(0, 4)),
-    mensajeInicial: "Arma tu propio grafo con agregarArista y recórrelo de las dos maneras desde distintos orígenes.",
+    mensajeInicial: tr("Arma tu propio grafo con agregarArista y recórrelo de las dos maneras desde distintos orígenes.",
+      "Build your own graph with addEdge and traverse it both ways from different sources."),
   });
 })();

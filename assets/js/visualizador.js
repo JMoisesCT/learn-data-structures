@@ -277,6 +277,7 @@
         titulo: "Graphs",
         resumen: "Vertices and edges stored in an adjacency list. Traverse by layers with BFS and a queue, deep with DFS and a stack or with recursion, distances and connected components.",
         etiquetas: ["BFS and DFS", "O(V + E)"],
+        archivo: "graph.cpp",
       },
     },
   ];
