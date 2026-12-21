@@ -498,6 +498,12 @@
     let recien = null; // la tarea que acaba de terminar (late en el paso que sigue)
     let vuelta = ""; // al volver de un hijo, el paso que sigue lo cuenta primero
     const textoSalida = () => (s.salida.length ? `{ ${s.salida.map((x) => x.v).join(", ")} }` : "{ }");
+    // En el cuadro "devuelve" una salida larga va resumida, así cabe en un renglón
+    // (la fila salida, debajo del árbol, tiene todos los valores).
+    const salidaCorta = () => {
+      const vs = s.salida.map((x) => x.v);
+      return vs.length > 8 ? `{ ${vs.slice(0, 3).join(", ")}, …, ${vs.slice(-2).join(", ")} }` : textoSalida();
+    };
     const mostrar = (o) => {
       ver(s, Object.assign({
         pila: pila.slice(), enPila: enPila.slice(), visitados: visitados.slice(), vars: {},
@@ -577,7 +583,7 @@
         })[tipo];
         // Ya volvió: en la pila queda solo la función pública, que devuelve la salida.
         vuelta = "";
-        mostrar({ activo: id, salida: textoSalida(), pila: [publica], enPila: [] });
+        mostrar({ activo: id, salida: salidaCorta(), pila: [publica], enPila: [] });
         paso(C, 8, tr(`${fn}(${v}) termina y ${publica} devuelve ${textoSalida()}. ${conclusion}`,
           `${fn}(${v}) ends and ${publica} returns ${textoSalida()}. ${conclusion}`), "exito");
       } else {
