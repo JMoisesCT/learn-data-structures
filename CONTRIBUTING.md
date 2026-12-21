@@ -122,7 +122,7 @@ El sitio en español está en la raíz y el sitio en inglés bajo `en/`, con las
 - El selector **EN / ES** está en el encabezado, junto al botón de claro/oscuro. Lleva a la misma página en el otro idioma y conserva el paso de la lección (`#paso`). En un tema que todavía no está traducido aparece atenuado, con una ayuda que lo explica.
 - Elegir un idioma (con el selector o con la sugerencia) se recuerda en `localStorage` (`ds-idioma`): después, cualquier página abre directo en ese idioma si ya está traducida.
 - Quien no eligió nada y tiene el navegador en otro idioma (`navigator.languages`) ve una sugerencia que flota bajo el selector, una vez por visita. **No se redirige solo** por el idioma del navegador: así los buscadores, que no guardan preferencias, indexan las dos versiones. Tampoco se usa el país: un sitio estático no lo sabe sin un servicio externo, y el país no dice qué idioma lee cada persona.
-- En inglés, el menú y la portada muestran todos los temas con su título en inglés; los que faltan traducir dicen *in Spanish for now* y abren la versión en español. Los enlaces del contenido a un tema sin traducir (`../lista-enlazada/`) se ajustan solos a la versión en español.
+- En inglés, el menú y la portada muestran todos los temas con su título en inglés; los que faltan traducir (por ejemplo, un tema nuevo) dicen *in Spanish for now* y abren la versión en español, y la portada muestra una nota que lo explica (`#nota-sin-traducir`, oculta mientras todo está traducido). Los enlaces del contenido a un tema sin traducir (`../lista-enlazada/`) se ajustan solos a la versión en español.
 
 **Cómo traducir un tema** (un tema por PR, título `[<Tema>] Agregar la lección en inglés`):
 

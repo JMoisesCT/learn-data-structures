@@ -513,6 +513,10 @@
         ? el("div", { class: "tarjeta proximamente" }, contenido)
         : el("a", { class: "tarjeta", href: urlTema(tema), hreflang: sinTraducir(tema) ? "es" : null }, contenido));
     }
+    // La nota que explica "in Spanish for now" solo hace falta si algún tema
+    // todavía no está traducido (por ejemplo, uno nuevo).
+    const nota = document.getElementById("nota-sin-traducir");
+    if (nota) nota.hidden = !DS.TEMAS.some((t) => !t.proximamente && sinTraducir(t));
   }
 
   function montarNavegacionTemas() {
