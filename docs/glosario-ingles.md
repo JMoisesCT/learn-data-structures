@@ -110,3 +110,6 @@ Nombres en inglés de los identificadores de los ejemplos (`ejemplos/cpp/en/`), 
 | Árbol AVL | `rotarDerecha` / `rotarIzquierda` / `insertarEn` / `eliminarDe` / `alturaTotal` | `rotateRight` / `rotateLeft` / `insertInto` / `removeFrom` / `treeHeight` |
 | Árbol AVL | `arbol_avl_izq_menos_der.cpp` (la otra convención del factor) | `avl_tree_left_minus_right.cpp` |
 | Árbol AVL | casos izquierda-izquierda, izquierda-derecha, derecha-derecha, derecha-izquierda | left-left, left-right, right-right, right-left |
+| Representación de grafos | `GrafoMatriz` / `GrafoLista` / `matriz` / `adyacentes` / `dirigido` | `MatrixGraph` / `ListGraph` / `matrix` / `adjacent` / `directed` |
+| Representación de grafos | `agregarArista` / `eliminarArista` / `hayArista` / `vecinos` / `validar` / `quitar` | `addEdge` / `removeEdge` / `hasEdge` / `neighbors` / `validate` / `eraseValue` |
+| Representación de grafos | `cantidadVertices` / `mostrar` / `aristas` / `arcos` / lazo / grado | `vertexCount` / `show` / `edges` / `arcs` / self-loop / degree |
