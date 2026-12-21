@@ -1241,7 +1241,7 @@
     const hueco = el("div", { class: "abb-hueco", text: "∅" });
     const tituloSalida = el("span", { class: "abb-titulo-salida", text: ident("salida") });
     const lienzo = el("div", { class: "lienzo-abb lienzo-avl", "data-n": n }, svg, raiz, hueco, tituloSalida);
-    escenario.append(el("div", { class: "info-abb", "data-alto-estable": true }), el("div", { class: "marco-abb" }, lienzo));
+    escenario.append(el("div", { class: "info-abb", "data-alto-estable": true }), el("div", { class: "desliza-abb" }, el("div", { class: "marco-abb" }, lienzo)));
     return lienzo;
   }
 
@@ -1265,6 +1265,34 @@
     const marco = lienzo.parentElement;
     marco.style.width = `${ancho * k}px`;
     marco.style.height = `${alto * k}px`;
+  }
+
+  // Si el dibujo no cabe a lo ancho ni reducido (un árbol grande en un celular),
+  // el escenario se desliza hasta lo que está pasando: el nodo resaltado, el
+  // hueco nullptr o, si no hay, el nodo al que apunta algún puntero. Solo se
+  // desliza el dibujo: la pila de llamadas y las variables quedan a la vista.
+  function enfocar(lienzo, s, vis, pos, hueco) {
+    const desliza = lienzo.closest(".desliza-abb");
+    if (!desliza || !desliza.clientWidth) return;
+    const marco = lienzo.parentElement;
+    const k = parseFloat(marco.style.width) / Number(lienzo.dataset.ancho) || 1;
+    if (Number(lienzo.dataset.ancho) * k <= desliza.clientWidth + 1) return;
+    const id = [vis.activo, vis.encontrado, vis.condenado, vis.nuevo, vis.anotado, vis.siguiente, ...Object.values(s.ptrs || {})]
+      .find((x) => x != null && pos[x]);
+    let x;
+    if (id != null) x = pos[id].x + ANCHO / 2;
+    else if (vis.hueco) x = parseFloat(hueco.style.left) + 16;
+    else return;
+    const centro = x * k;
+    const ir = () => {
+      if (!lienzo.isConnected) return;
+      const suave = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      desliza.scrollTo({ left: Math.max(0, centro - desliza.clientWidth / 2), behavior: suave ? "smooth" : "auto" });
+    };
+    ir();
+    // El marco cambia de ancho con una transición: se vuelve a centrar cuando termina.
+    clearTimeout(lienzo._enfoque);
+    lienzo._enfoque = setTimeout(ir, 480);
   }
 
   function retirar(pieza) {
@@ -1607,6 +1635,7 @@
     lienzo.dataset.ancho = ancho;
     lienzo.dataset.alto = alto;
     escalar(lienzo);
+    enfocar(lienzo, s, vis, pos, hueco);
     lienzo.classList.remove("sacudir");
     if (vis.error) {
       void lienzo.offsetWidth; // reinicia la animación
