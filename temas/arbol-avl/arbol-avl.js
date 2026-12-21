@@ -1094,8 +1094,8 @@
     let recien = null; // la tarea que acaba de terminar (late en el paso que sigue)
     let vuelta = ""; // al volver de un hijo, el paso que sigue lo cuenta primero
     const textoSalida = () => (s.salida.length ? `{ ${s.salida.map((x) => x.v).join(", ")} }` : "{ }");
-    // En el cuadro "devuelve" una salida larga va resumida, así cabe en un renglón
-    // (la fila salida, debajo del árbol, tiene todos los valores).
+    // En el cuadro "devuelve" y en el último mensaje, una salida larga va resumida:
+    // así caben (la fila salida, debajo del árbol, tiene todos los valores).
     const salidaCorta = () => {
       const vs = s.salida.map((x) => x.v);
       return vs.length > 8 ? `{ ${vs.slice(0, 3).join(", ")}, …, ${vs.slice(-2).join(", ")} }` : textoSalida();
@@ -1170,8 +1170,8 @@
         // Ya volvió: en la pila queda solo la función pública, que devuelve la salida.
         vuelta = "";
         mostrar({ activo: id, salida: salidaCorta(), pila: [publica], enPila: [] });
-        paso(C, 8, tr(`${fn}(${v}) termina y ${publica} devuelve ${textoSalida()}. ¡Ordenado! Las rotaciones movieron nodos hacia arriba y hacia abajo, pero nunca a los lados.`,
-          `${fn}(${v}) ends and ${publica} returns ${textoSalida()}. Sorted! The rotations moved nodes up and down, but never sideways.`), "exito");
+        paso(C, 8, tr(`${fn}(${v}) termina y ${publica} devuelve ${salidaCorta()}. ¡Ordenado! Las rotaciones movieron nodos hacia arriba y hacia abajo, pero nunca a los lados.`,
+          `${fn}(${v}) ends and ${publica} returns ${salidaCorta()}. Sorted! The rotations moved nodes up and down, but never sideways.`), "exito");
       } else {
         const espera = LINEAS_INORDEN[l];
         mostrar({ activo: id, flecha: `${padre}:${l}`, vuelve: padre });
@@ -1263,8 +1263,17 @@
     const k = Math.max(0.5, Math.min(1, (escenario.clientWidth - 32) / ancho));
     lienzo.style.transform = k < 1 ? `scale(${k})` : "";
     const marco = lienzo.parentElement;
+    // Si el dibujo se achica (otra operación, sin la fila salida o sin el hueco
+    // nullptr), el marco lo sigue de golpe: con la transición mediría de más
+    // por un momento, más que el alto que el motor reservó, y la página se
+    // pasaría de la pantalla. Lo que se desvanece debajo sigue a la vista
+    // hasta el borde del escenario. Al crecer, la transición no molesta.
+    const previo = parseFloat(marco.style.height) || 0;
+    marco.style.transitionProperty = alto * k < previo - 0.5 ? "width" : "";
     marco.style.width = `${ancho * k}px`;
     marco.style.height = `${alto * k}px`;
+    // Solo si no cabe a lo ancho el dibujo se desliza (y recorta lo que sale por abajo).
+    marco.parentElement.classList.toggle("ancho", ancho * k > marco.parentElement.clientWidth + 1);
   }
 
   // Si el dibujo no cabe a lo ancho ni reducido (un árbol grande en un celular),
