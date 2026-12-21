@@ -264,6 +264,7 @@
         titulo: "Graph representation",
         resumen: "How a graph is stored: adjacency matrix (is there an edge? in O(1), but V² cells) and adjacency list (only the neighbors, O(V + E)). The same operations on both, and directed graphs.",
         etiquetas: ["matrix and list", "V² vs V + E"],
+        archivo: "graph_representation.cpp",
       },
     },
     {

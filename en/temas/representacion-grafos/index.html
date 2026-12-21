@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph representation · Learn Data Structures</title>
+  <meta name="description" content="Step-by-step lesson: how a graph is stored in memory with an adjacency matrix and with an adjacency list, the same operations on both (add, remove, is there an edge?, neighbors), directed graphs and how much memory each one takes. Animations and a C++ example.">
+  <link rel="stylesheet" href="../../../assets/css/estilos.css">
+</head>
+<body data-raiz="../../../" data-tema="representacion-grafos">
+  <header class="encabezado"></header>
+
+  <main class="contenedor">
+    <div class="tema-cabecera">
+      <div class="miga"><a href="../../">Home</a> / Graph representation</div>
+      <h1>Graph representation</h1>
+      <p class="resumen">Before traversing a graph you have to store it. There are two classic ways: an <strong>adjacency matrix</strong> (a table with a cell for each pair of vertices) and an <strong>adjacency list</strong> (the neighbors of each vertex).</p>
+    </div>
+
+    <div class="leccion">
+
+      <section class="paso-leccion" id="idea" data-titulo="Two ways to store it">
+        <h2>One graph, two ways to store it</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>A graph is <strong>vertices</strong> (numbered 0, 1, 2…) and <strong>edges</strong> that join pairs of vertices. The drawing is for us: the program needs to store <strong>who is joined to whom</strong>.</p>
+          </div>
+          <div>
+            <p>The <strong>matrix</strong> writes a 1 in row <code>u</code>, column <code>v</code> if there's an edge, and a 0 if not. The <strong>list</strong> stores, for each vertex, only its neighbors. <strong>Try it:</strong> tap a vertex or a cell.</p>
+          </div>
+        </div>
+        <div id="explorador"></div>
+      </section>
+
+      <section class="paso-leccion" id="matriz" data-titulo="Adjacency matrix">
+        <h2>Adjacency matrix: one cell per pair</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>It's a V × V <code>vector&lt;vector&lt;int&gt;&gt;</code>. Asking whether there's an edge is reading <strong>one cell</strong>: O(1). Adding or removing one is writing one or two.</p>
+          </div>
+          <div>
+            <p>The expensive part is the <strong>neighbors</strong>: there's no list of them, so you have to look at the whole row, zeros included: O(V), even if the vertex has a single neighbor.</p>
+          </div>
+        </div>
+        <div id="vis-matriz"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Without direction, why is the matrix symmetric about the diagonal?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-correcta data-explicacion="The edge u–v is written in matrix[u][v] and also in matrix[v][u]: each 1 has its mirror on the other side of the diagonal.">Because each edge is written in both cells</button>
+            <button type="button" class="opcion" data-explicacion="The order of the vertices doesn't matter: with any numbering, each edge takes two mirrored cells.">Because the vertices are numbered in order</button>
+            <button type="button" class="opcion" data-explicacion="The diagonal (matrix[u][u]) would be self-loops, and this graph doesn't accept them: it's always 0.">Because the diagonal has ones</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="lista" data-titulo="Adjacency list">
+        <h2>Adjacency list: only the neighbors</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>It's a <code>vector&lt;vector&lt;int&gt;&gt;</code> with V lists, and each list has only the neighbors of its vertex: no zeros. The <strong>neighbors</strong> are already at hand.</p>
+          </div>
+          <div>
+            <p>In exchange, asking whether there's an edge means <strong>searching</strong> the list with <code>std::find</code>: O(degree). That's why <code>addEdge</code> is the same in both classes, but here it costs more.</p>
+          </div>
+        </div>
+        <div id="vis-lista"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">Vertex 2 has 3 neighbors. How many comparisons does <code>hasEdge(2, 3)</code> make?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="That's the cost in the matrix, which reads the cell directly. The list doesn't know where 3 is without searching for it.">1</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="3 isn't there, so std::find compares with the 3 neighbors before reaching end(): O(degree).">3</button>
+            <button type="button" class="opcion" data-explicacion="That's the cost of neighbors(2) in the matrix, which looks at the whole row. The list only stores the 3 neighbors.">6</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="eliminar" data-titulo="Removing an edge">
+        <h2>Removing an edge: switch off, or search and shift</h2>
+        <p>In the matrix, erasing is setting two cells to 0: O(1). In the list you have to <strong>find</strong> the number in each of the two lists and erase it with <code>erase</code>, which moves up the ones behind so there are no gaps: O(degree). Switch representation to compare.</p>
+        <div id="vis-eliminar"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">After erasing edges, which representation takes less memory?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="The matrix still has V × V cells: only ones turn into zeros.">The matrix</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Each erased edge takes two numbers out of the lists; the matrix takes the same space with or without edges.">The list</button>
+            <button type="button" class="opcion" data-explicacion="The matrix never shrinks: it takes V² from the start.">Both shrink the same</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="memoria" data-titulo="How much memory">
+        <h2>How much memory? Dense vs sparse</h2>
+        <div class="dos-columnas">
+          <div>
+            <p>The matrix always takes <strong>V²</strong> cells; the list, <strong>V + 2E</strong>. A <strong>dense</strong> graph (almost everyone joined to everyone) fills the matrix; a <strong>sparse</strong> one (few neighbors each) leaves it almost all 0.</p>
+            <p>Move the sliders: with low density, the matrix is almost all zeros. Most real graphs (streets, friendships, links) are sparse.</p>
+            <div class="pregunta">
+              <p class="pregunta-enunciado">A social network has a billion people with about 300 friends each. How do you store it?</p>
+              <div class="opciones">
+                <button type="button" class="opcion" data-explicacion="That would be 10¹⁸ cells, almost all 0: no computer has that much memory.">With a matrix</button>
+                <button type="button" class="opcion" data-correcta data-explicacion="About 3 × 10¹¹ numbers in total (2 per friendship): a lot, but it can be split across servers. The matrix would be millions of times bigger.">With adjacency lists</button>
+              </div>
+            </div>
+          </div>
+          <div id="experimento-memoria"></div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="dirigido" data-titulo="Directed graphs">
+        <h2>Directed graphs: the matrix is no longer symmetric</h2>
+        <p>If the edges have a direction (following someone, a web link, a one-way street), each <strong>arc</strong> u → v is written <strong>only once</strong>: in <code>matrix[u][v]</code> or in <code>u</code>'s list. In the code it's the same <code>addEdge</code>, with <code>directed</code> set to <code>true</code>.</p>
+        <div id="vis-dirigido"></div>
+
+        <div class="pregunta">
+          <p class="pregunta-enunciado">How do you know which vertices point to 1 (the arcs that <strong>come in</strong>)?</p>
+          <div class="opciones">
+            <button type="button" class="opcion" data-explicacion="Row 1 holds the arcs that leave 1, not the ones that come in.">By looking at row 1 of the matrix</button>
+            <button type="button" class="opcion" data-correcta data-explicacion="Each 1 in column 1 is an arc that reaches 1: O(V). In the list you'd have to check every list: O(V + E).">By looking at column 1 of the matrix</button>
+            <button type="button" class="opcion" data-explicacion="1's list only has the arcs that leave it; the ones that come in are in the others' lists.">By looking at 1's list</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="paso-leccion" id="todo" data-titulo="All together">
+        <h2>All together: the same graph both ways</h2>
+        <div id="vis-todo" class="controles-compactos"></div>
+      </section>
+
+      <section class="paso-leccion" id="resumen" data-titulo="Complexity and when to use each">
+        <h2>Complexity and when to use each one</h2>
+        <div class="tabla-envoltura">
+          <table>
+            <thead><tr><th>Operation</th><th>Adjacency matrix</th><th>Adjacency list</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Memory</td><td class="o-grande malo">O(V²)</td><td class="o-grande bueno">O(V + E)</td><td>The matrix stores a cell for each pair, whether there's an edge or not.</td></tr>
+              <tr><td><code>hasEdge(u, v)</code></td><td class="o-grande bueno">O(1)</td><td class="o-grande">O(degree(u))</td><td>The matrix is read directly; the list has to be walked.</td></tr>
+              <tr><td><code>addEdge</code>, <code>removeEdge</code></td><td class="o-grande bueno">O(1)</td><td class="o-grande">O(degree)</td><td>Both ask <code>hasEdge</code> first; the list also searches to erase.</td></tr>
+              <tr><td><code>neighbors(u)</code></td><td class="o-grande malo">O(V)</td><td class="o-grande bueno">O(degree(u))</td><td>The matrix checks the whole row, zeros included.</td></tr>
+              <tr><td>Traversing the whole graph (BFS, DFS)</td><td class="o-grande malo">O(V²)</td><td class="o-grande bueno">O(V + E)</td><td>Each traversal asks for the neighbors of each vertex once.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="nota">The <strong>list</strong> is the default choice: almost all real graphs are sparse and the most used algorithms (BFS, DFS, Dijkstra) ask for neighbors. The <strong>matrix</strong> pays off with small or dense graphs, or when the most frequent question is "are u and v joined?".</div>
+        <ul class="lista-columnas">
+          <li>With weights (kilometers, costs), the matrix stores the weight instead of the 1, and the list stores <code>{neighbor, weight}</code> pairs.</li>
+          <li><code>vector&lt;vector&lt;bool&gt;&gt;</code> or <code>std::bitset</code> shrink the matrix to one bit per cell, but it's still O(V²).</li>
+          <li>If edges are erased a lot, the list can use <code>std::set&lt;int&gt;</code> or <code>std::unordered_set</code>: searching and erasing in O(log degree) or O(1).</li>
+          <li>In the next topic, <a href="../grafos/">Graphs</a>, the adjacency list is traversed with BFS and DFS.</li>
+        </ul>
+      </section>
+
+      <section class="paso-leccion" id="codigo" data-titulo="Full code and practice">
+        <h2>Full C++ code</h2>
+        <p>Compile and run it with:</p>
+        <pre class="codigo"><span class="linea">g++ -std=c++17 -Wall -Wextra graph_representation.cpp -o graph_representation &amp;&amp; ./graph_representation</span></pre>
+        <div data-codigo-completo="en/graph_representation.cpp"></div>
+
+        <h2>Practice</h2>
+        <ol>
+          <li>Write <code>int degree(int u) const</code> in both classes. Which one is O(1)?</li>
+          <li>Write <code>ListGraph toList(const MatrixGraph&amp; m)</code>, which turns a matrix into lists. How long does it take?</li>
+          <li>In a directed graph, write <code>incoming(v)</code> in both classes: the vertices with an arc to <code>v</code>.</li>
+          <li>Change <code>MatrixGraph</code> to store weights: <code>addEdge(u, v, weight)</code>, with 0 meaning "no edge".</li>
+          <li>Replace the list with <code>std::vector&lt;std::set&lt;int&gt;&gt;</code> and compare the cost of <code>hasEdge</code> with a vertex that has 10,000 neighbors.</li>
+        </ol>
+
+        <div id="navegacion-temas"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <span>Open project on <a href="https://github.com/JMoisesCT/learn-data-structures">GitHub</a>. Found a mistake? Open an issue.</span>
+      <span class="pie-autor">Made by <a href="https://github.com/JMoisesCT">Moisés C.</a></span>
+    </div>
+  </footer>
+
+  <script src="../../../assets/js/visualizador.js"></script>
+  <script src="../../../temas/representacion-grafos/representacion-grafos.js"></script>
+</body>
+</html>

@@ -58,7 +58,7 @@ Cada tema se traduce en su propio PR (`[<Tema>] Agregar la lección en inglés`)
 | Búsqueda binaria | Hecho: lección, juego de cartas, recta de los `int` con el desbordamiento, animaciones y `ejemplos/cpp/en/binary_search.cpp` (`binarySearch`, `recursiveSearch`, `lowerBound`, `upperBound`, `countOccurrences` con `start`/`end` e `integerSqrt` con `answer`, con `left`/`mid`/`right` y `target`) |
 | Árbol binario de búsqueda | Hecho: lección, animaciones y `ejemplos/cpp/en/binary_search_tree.cpp` (`BinarySearchTree` con `find`, `insert`, `remove` con `successor`/`successorParent`, `inorderTraversal`, `preorderTraversal`, `postorderTraversal`, `height`, `size` y `destroy`, con `left`/`right`, `parent`, `current` y `child`) |
 | Árbol AVL | Hecho: lección, interruptor del factor de balance con sus dos variantes, animaciones y `ejemplos/cpp/en/avl_tree.cpp` y `avl_tree_left_minus_right.cpp` (`AVLTree` con `height`, `balanceFactor`, `updateHeight`, `rotateRight`, `rotateLeft`, `rebalance`, `insert`/`insertInto`, `remove`/`removeFrom`, `find` y `treeHeight`) |
-| Representación de grafos | Pendiente |
+| Representación de grafos | Hecho: lección, explorador de casillas y listas, experimento de memoria, animaciones y `ejemplos/cpp/en/graph_representation.cpp` (`MatrixGraph` y `ListGraph` con `addEdge`, `removeEdge`, `hasEdge`, `neighbors`, `validate` y `eraseValue`, con `matrix`, `adjacent`, `result` y `directed`) |
 | Grafos | Pendiente |
 
 ## Mejoras hechas

@@ -21,10 +21,21 @@
   ];
   const NO_DIRIGIDO = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 5], [4, 5]];
   const DIRIGIDO = [[0, 1], [0, 2], [1, 3], [2, 1], [3, 5], [4, 2], [5, 4]];
-  const CLASE = { matriz: "GrafoMatriz", lista: "GrafoLista" };
+  const tr = DS.tr;
+  const CLASE = tr({ matriz: "GrafoMatriz", lista: "GrafoLista" }, { matriz: "MatrixGraph", lista: "ListGraph" });
 
-  // Copia exacta de las funciones de ejemplos/cpp/representacion_grafos.cpp.
-  const CODIGO = {
+  // Nombre de cada función en el idioma de la página (las claves quedan en español).
+  const F = tr({}, { agregarArista: "addEdge", eliminarArista: "removeEdge", hayArista: "hasEdge", vecinos: "neighbors", validar: "validate", quitar: "eraseValue" });
+  const nombreF = (clave) => F[clave] || clave;
+
+  // Nombres que se dibujan. Los estados usan los de español y se traducen al pintar.
+  const NOMBRES = { vértices: "vertices", aristas: "edges" };
+  const ident = (k) => tr(k, NOMBRES[k] || k);
+  const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
+
+  // Copia exacta de las funciones de ejemplos/cpp/representacion_grafos.cpp
+  // (y de ejemplos/cpp/en/graph_representation.cpp, con las mismas claves y líneas).
+  const CODIGO = DS.tr({
     "matriz.agregarArista": `
       bool agregarArista(int u, int v) {
           if (hayArista(u, v) || u == v) {  // hayArista valida u y v
@@ -113,7 +124,96 @@
       static void quitar(std::vector<int>& lista, int x) {
           lista.erase(std::find(lista.begin(), lista.end(), x));
       }`,
-  };
+  }, {
+    "matriz.agregarArista": `
+      bool addEdge(int u, int v) {
+          if (hasEdge(u, v) || u == v) {  // hasEdge validates u and v
+              return false;
+          }
+          matrix[u][v] = 1;
+          if (!directed) {
+              matrix[v][u] = 1;
+          }
+          return true;
+      }`,
+    "matriz.eliminarArista": `
+      bool removeEdge(int u, int v) {
+          if (!hasEdge(u, v)) {  // hasEdge validates u and v
+              return false;
+          }
+          matrix[u][v] = 0;
+          if (!directed) {
+              matrix[v][u] = 0;
+          }
+          return true;
+      }`,
+    "matriz.hayArista": `
+      bool hasEdge(int u, int v) const {
+          validate(u);
+          validate(v);
+          return matrix[u][v] == 1;
+      }`,
+    "matriz.vecinos": `
+      std::vector<int> neighbors(int u) const {
+          validate(u);
+          std::vector<int> result;
+          for (int v = 0; v < vertexCount(); v++) {
+              if (matrix[u][v] == 1) {
+                  result.push_back(v);
+              }
+          }
+          return result;
+      }`,
+    "matriz.validar": `
+      void validate(int u) const {
+          if (u < 0 || u >= vertexCount()) {
+              throw std::out_of_range("invalid vertex");
+          }
+      }`,
+    "lista.agregarArista": `
+      bool addEdge(int u, int v) {
+          if (hasEdge(u, v) || u == v) {  // hasEdge validates u and v
+              return false;
+          }
+          adjacent[u].push_back(v);
+          if (!directed) {
+              adjacent[v].push_back(u);
+          }
+          return true;
+      }`,
+    "lista.eliminarArista": `
+      bool removeEdge(int u, int v) {
+          if (!hasEdge(u, v)) {  // hasEdge validates u and v
+              return false;
+          }
+          eraseValue(adjacent[u], v);
+          if (!directed) {
+              eraseValue(adjacent[v], u);
+          }
+          return true;
+      }`,
+    "lista.hayArista": `
+      bool hasEdge(int u, int v) const {
+          validate(u);
+          validate(v);
+          return std::find(adjacent[u].begin(), adjacent[u].end(), v) != adjacent[u].end();
+      }`,
+    "lista.vecinos": `
+      const std::vector<int>& neighbors(int u) const {
+          validate(u);
+          return adjacent[u];
+      }`,
+    "lista.validar": `
+      void validate(int u) const {
+          if (u < 0 || u >= vertexCount()) {
+              throw std::out_of_range("invalid vertex");
+          }
+      }`,
+    "lista.quitar": `
+      static void eraseValue(std::vector<int>& list, int x) {
+          list.erase(std::find(list.begin(), list.end(), x));
+      }`,
+  });
 
   // ------------------------------------------------------------------
   // Estado: la matriz y la lista guardan el mismo grafo
@@ -186,11 +286,14 @@
   function validarAnimado(s, rep, u, desde, linea, paso, vars) {
     if (esVertice(u)) return true;
     ver(s, { vars, error: true, invalido: u });
-    paso(desde, linea, `validar(${u}): el grafo tiene los vértices 0 a ${N - 1}.`);
+    paso(desde, linea, tr(`validar(${u}): el grafo tiene los vértices 0 a ${N - 1}.`,
+      `validate(${u}): the graph has vertices 0 to ${N - 1}.`));
     ver(s, { vars, error: true, invalido: u });
     paso(K(rep, "validar"), 3, rep === "matriz"
-      ? `${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, matriz[${u}] leería fuera del vector.`
-      : `${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, adyacentes[${u}] leería fuera del vector.`, "error");
+      ? tr(`${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, matriz[${u}] leería fuera del vector.`,
+        `${u} isn't a vertex: throw std::out_of_range("invalid vertex"). Without validating, matrix[${u}] would read outside the vector.`)
+      : tr(`${u} no es un vértice: throw std::out_of_range("vértice inválido"). Sin validar, adyacentes[${u}] leería fuera del vector.`,
+        `${u} isn't a vertex: throw std::out_of_range("invalid vertex"). Without validating, adjacent[${u}] would read outside the vector.`), "error");
     return false;
   }
 
@@ -205,27 +308,33 @@
       const x = s.mat[u][v];
       ver(s, { vars, u, v, fila: u, columna: v, celda: [u, v], hallado: x === 1, arista: x ? hayEnGrafo : null, fantasma: x ? null : [u, v] });
       paso(C, 4, x
-        ? `matriz[${u}][${v}] es 1: hay arista. Se leyó una sola casilla, la de la fila ${u} y la columna ${v}: O(1).`
-        : `matriz[${u}][${v}] es 0: no hay arista. Se leyó una sola casilla, sin recorrer nada: O(1).`);
+        ? tr(`matriz[${u}][${v}] es 1: hay arista. Se leyó una sola casilla, la de la fila ${u} y la columna ${v}: O(1).`,
+          `matrix[${u}][${v}] is 1: there's an edge. A single cell was read, the one in row ${u} and column ${v}: O(1).`)
+        : tr(`matriz[${u}][${v}] es 0: no hay arista. Se leyó una sola casilla, sin recorrer nada: O(1).`,
+          `matrix[${u}][${v}] is 0: there's no edge. A single cell was read, without walking anything: O(1).`));
       return x === 1;
     }
     const xs = s.ady[u];
     if (!xs.length) {
       ver(s, { vars, u, v, fila: u, fin: true, fantasma: [u, v] });
-      paso(C, 4, `La lista del ${u} está vacía: std::find llega enseguida a end(). No hay arista.`);
+      paso(C, 4, tr(`La lista del ${u} está vacía: std::find llega enseguida a end(). No hay arista.`,
+        `${u}'s list is empty: std::find reaches end() right away. There's no edge.`));
       return false;
     }
     for (let j = 0; j < xs.length; j++) {
       const igual = xs[j].v === v;
       ver(s, { vars, u, v, fila: u, chip: j, hallado: igual, arista: igual ? hayEnGrafo : null });
       if (igual) {
-        paso(C, 4, `std::find compara adyacentes[${u}][${j}] = ${v} con ${v}: ¡es! Se detiene y devuelve true, después de ${j + 1} ${j ? "comparaciones" : "comparación"}.`);
+        paso(C, 4, tr(`std::find compara adyacentes[${u}][${j}] = ${v} con ${v}: ¡es! Se detiene y devuelve true, después de ${j + 1} ${j ? "comparaciones" : "comparación"}.`,
+          `std::find compares adjacent[${u}][${j}] = ${v} with ${v}: it's a match! It stops and returns true, after ${j + 1} ${j ? "comparisons" : "comparison"}.`));
         return true;
       }
-      paso(C, 4, `std::find compara adyacentes[${u}][${j}] = ${xs[j].v} con ${v}: no es, sigue con el próximo.`);
+      paso(C, 4, tr(`std::find compara adyacentes[${u}][${j}] = ${xs[j].v} con ${v}: no es, sigue con el próximo.`,
+        `std::find compares adjacent[${u}][${j}] = ${xs[j].v} with ${v}: no match, it moves on to the next one.`));
     }
     ver(s, { vars, u, v, fila: u, chip: xs.length, fin: true, fantasma: [u, v] });
-    paso(C, 4, `std::find llegó a end(): el ${v} no está en la lista del ${u}. ${xs.length === 1 ? "Miró su único vecino" : `Miró los ${xs.length} vecinos`}: O(grado).`);
+    paso(C, 4, tr(`std::find llegó a end(): el ${v} no está en la lista del ${u}. ${xs.length === 1 ? "Miró su único vecino" : `Miró los ${xs.length} vecinos`}: O(grado).`,
+      `std::find reached end(): ${v} isn't in ${u}'s list. ${xs.length === 1 ? "It looked at its only neighbor" : `It looked at all ${xs.length} neighbors`}: O(degree).`));
     return false;
   }
 
@@ -235,67 +344,84 @@
     const vis = Object.assign({}, s.vis, { salida: String(r) });
     ver(s, vis);
     paso(K(rep, "hayArista"), 4, r
-      ? `Devuelve true: ${s.dirigido ? `hay un arco del ${u} al ${v}` : `el ${u} y el ${v} son vecinos`}.`
-      : `Devuelve false: ${s.dirigido ? `no hay arco del ${u} al ${v}` : `el ${u} y el ${v} no son vecinos`}.`, r ? "exito" : "");
+      ? tr(`Devuelve true: ${s.dirigido ? `hay un arco del ${u} al ${v}` : `el ${u} y el ${v} son vecinos`}.`,
+        `Returns true: ${s.dirigido ? `there's an arc from ${u} to ${v}` : `${u} and ${v} are neighbors`}.`)
+      : tr(`Devuelve false: ${s.dirigido ? `no hay arco del ${u} al ${v}` : `el ${u} y el ${v} no son vecinos`}.`,
+        `Returns false: ${s.dirigido ? `there's no arc from ${u} to ${v}` : `${u} and ${v} aren't neighbors`}.`), r ? "exito" : "");
   }
 
   function animarAgregar(s, rep, u, v, paso) {
     const C = K(rep, "agregarArista");
     const vars = { u, v };
     ver(s, { vars, u: esVertice(u) ? u : null, v: esVertice(v) ? v : null });
-    paso(C, 2, `Primero, ¿ya está? Llama a hayArista(${u}, ${v}), que además valida los dos vértices.`);
+    paso(C, 2, tr(`Primero, ¿ya está? Llama a hayArista(${u}, ${v}), que además valida los dos vértices.`,
+      `First, is it already there? It calls hasEdge(${u}, ${v}), which also validates both vertices.`));
     const hay = animarHay(s, rep, u, v, paso);
     if (hay === null) return;
     if (hay) {
       ver(s, Object.assign({}, s.vis, { vars, error: true, salida: "false", fantasma: null }));
-      paso(C, 3, `hayArista devolvió true: la arista ya está. Devuelve false, sin repetirla.`, "error");
+      paso(C, 3, tr(`hayArista devolvió true: la arista ya está. Devuelve false, sin repetirla.`,
+        `hasEdge returned true: the edge is already there. It returns false, without repeating it.`), "error");
       return;
     }
     if (u === v) {
       ver(s, { vars, u, error: true, salida: "false", celda: rep === "matriz" ? [u, v] : null, fila: u });
       paso(C, 3, rep === "matriz"
-        ? `u == v: sería un lazo, la casilla de la diagonal. Este grafo no los acepta: devuelve false.`
-        : `u == v: sería un lazo, el ${u} en su propia lista. Este grafo no los acepta: devuelve false.`, "error");
+        ? tr(`u == v: sería un lazo, la casilla de la diagonal. Este grafo no los acepta: devuelve false.`,
+          `u == v: it would be a self-loop, the cell on the diagonal. This graph doesn't accept them: it returns false.`)
+        : tr(`u == v: sería un lazo, el ${u} en su propia lista. Este grafo no los acepta: devuelve false.`,
+          `u == v: it would be a self-loop, ${u} in its own list. This graph doesn't accept them: it returns false.`), "error");
       return;
     }
     const nombre = s.dirigido ? `${u}>${v}` : clave(u, v);
     ver(s, { vars, u, v });
-    paso(C, 2, `hayArista devolvió false y u != v: la arista es nueva.`);
+    paso(C, 2, tr(`hayArista devolvió false y u != v: la arista es nueva.`,
+      `hasEdge returned false and u != v: the edge is new.`));
     if (rep === "matriz") {
       s.mat[u][v] = 1;
       ver(s, { vars, u, v, fila: u, columna: v, celda: [u, v], arista: nombre });
-      paso(C, 5, `matriz[${u}][${v}] = 1: se enciende la casilla de la fila ${u}, columna ${v}. O(1): no se mueve nada más.`);
+      paso(C, 5, tr(`matriz[${u}][${v}] = 1: se enciende la casilla de la fila ${u}, columna ${v}. O(1): no se mueve nada más.`,
+        `matrix[${u}][${v}] = 1: the cell in row ${u}, column ${v} lights up. O(1): nothing else moves.`));
       if (s.dirigido) {
         ver(s, { vars, u, v, celda: [u, v], espejo: [v, u], arista: nombre });
         paso(C, 6, s.mat[v][u]
-          ? `Es dirigido: no se toca matriz[${v}][${u}]. Ya era 1 por el arco ${v} → ${u}: ahora hay arcos en los dos sentidos.`
-          : `Es dirigido: solo va del ${u} al ${v}. matriz[${v}][${u}] sigue en 0: la matriz deja de ser simétrica.`);
+          ? tr(`Es dirigido: no se toca matriz[${v}][${u}]. Ya era 1 por el arco ${v} → ${u}: ahora hay arcos en los dos sentidos.`,
+            `It's directed: matrix[${v}][${u}] isn't touched. It was already 1 because of the arc ${v} → ${u}: now there are arcs both ways.`)
+          : tr(`Es dirigido: solo va del ${u} al ${v}. matriz[${v}][${u}] sigue en 0: la matriz deja de ser simétrica.`,
+            `It's directed: it only goes from ${u} to ${v}. matrix[${v}][${u}] stays at 0: the matrix is no longer symmetric.`));
       } else {
         s.mat[v][u] = 1;
         ver(s, { vars, u, v, fila: v, columna: u, celda: [v, u], espejo: [u, v], arista: nombre });
-        paso(C, 7, `Y su espejo, matriz[${v}][${u}] = 1: sin dirección, cada arista ocupa dos casillas y la matriz es simétrica respecto de la diagonal.`);
+        paso(C, 7, tr(`Y su espejo, matriz[${v}][${u}] = 1: sin dirección, cada arista ocupa dos casillas y la matriz es simétrica respecto de la diagonal.`,
+          `And its mirror, matrix[${v}][${u}] = 1: without direction, each edge takes two cells and the matrix is symmetric about the diagonal.`));
       }
     } else {
       s.ady[u].push({ id: nuevaId(s), v, deVertice: v });
       ver(s, { vars, u, v, fila: u, chip: s.ady[u].length - 1, nuevo: true, arista: nombre });
-      paso(C, 5, `adyacentes[${u}].push_back(${v}): el ${v} entra al final de la lista del ${u}. O(1).`);
+      paso(C, 5, tr(`adyacentes[${u}].push_back(${v}): el ${v} entra al final de la lista del ${u}. O(1).`,
+        `adjacent[${u}].push_back(${v}): ${v} goes in at the end of ${u}'s list. O(1).`));
       if (s.dirigido) {
         ver(s, { vars, u, v, fila: v, arista: nombre });
         paso(C, 6, s.ady[v].some((x) => x.v === u)
-          ? `Es dirigido: la lista del ${v} no se toca. Ya tenía al ${u} por el arco ${v} → ${u}: ahora hay arcos en los dos sentidos.`
-          : `Es dirigido: solo va del ${u} al ${v}. La lista del ${v} no cambia.`);
+          ? tr(`Es dirigido: la lista del ${v} no se toca. Ya tenía al ${u} por el arco ${v} → ${u}: ahora hay arcos en los dos sentidos.`,
+            `It's directed: ${v}'s list isn't touched. It already had ${u} because of the arc ${v} → ${u}: now there are arcs both ways.`)
+          : tr(`Es dirigido: solo va del ${u} al ${v}. La lista del ${v} no cambia.`,
+            `It's directed: it only goes from ${u} to ${v}. ${v}'s list doesn't change.`));
       } else {
         s.ady[v].push({ id: nuevaId(s), v: u, deVertice: u });
         ver(s, { vars, u, v, fila: v, chip: s.ady[v].length - 1, nuevo: true, arista: nombre });
-        paso(C, 7, `adyacentes[${v}].push_back(${u}): y el ${u} a la del ${v}. Sin dirección, cada arista aparece en dos listas.`);
+        paso(C, 7, tr(`adyacentes[${v}].push_back(${u}): y el ${u} a la del ${v}. Sin dirección, cada arista aparece en dos listas.`,
+          `adjacent[${v}].push_back(${u}): and ${u} into ${v}'s. Without direction, each edge shows up in two lists.`));
       }
     }
     const e = cantidadAristas(s);
     ver(s, { vars: { aristas: e }, cambio: ["aristas"], arista: nombre, salida: "true" });
-    const nombreE = s.dirigido ? "arcos" : "aristas";
+    const nombreE = s.dirigido ? tr("arcos", "arcs") : tr("aristas", "edges");
     paso(C, 9, rep === "matriz"
-      ? `Devuelve true. ${e} ${nombreE}: la matriz sigue teniendo ${N * N} casillas, una por cada par de vértices.`
-      : `Devuelve true. ${e} ${nombreE}: las listas suman ${largoListas(s)} números${s.dirigido ? ", uno por arco" : ", el doble"}.`, "exito");
+      ? tr(`Devuelve true. ${e} ${nombreE}: la matriz sigue teniendo ${N * N} casillas, una por cada par de vértices.`,
+        `Returns true. ${e} ${nombreE}: the matrix still has ${N * N} cells, one for each pair of vertices.`)
+      : tr(`Devuelve true. ${e} ${nombreE}: las listas suman ${largoListas(s)} números${s.dirigido ? ", uno por arco" : ", el doble"}.`,
+        `Returns true. ${e} ${nombreE}: the lists add up to ${largoListas(s)} numbers${s.dirigido ? ", one per arc" : ", twice as many"}.`), "exito");
     sincronizar(s, rep);
   }
 
@@ -303,39 +429,48 @@
     const C = K(rep, "eliminarArista");
     const vars = { u, v };
     ver(s, { vars, u: esVertice(u) ? u : null, v: esVertice(v) ? v : null });
-    paso(C, 2, `Primero, ¿está? Llama a hayArista(${u}, ${v}).`);
+    paso(C, 2, tr(`Primero, ¿está? Llama a hayArista(${u}, ${v}).`,
+      `First, is it there? It calls hasEdge(${u}, ${v}).`));
     const hay = animarHay(s, rep, u, v, paso);
     if (hay === null) return;
     if (!hay) {
       ver(s, Object.assign({}, s.vis, { vars, error: true, salida: "false" }));
-      paso(C, 3, `hayArista devolvió false: no hay nada que borrar. Devuelve false.`, "error");
+      paso(C, 3, tr(`hayArista devolvió false: no hay nada que borrar. Devuelve false.`,
+        `hasEdge returned false: there's nothing to erase. It returns false.`), "error");
       return;
     }
     const nombre = s.dirigido ? `${u}>${v}` : clave(u, v);
     ver(s, { vars, u, v, arista: nombre });
-    paso(C, 2, `hayArista devolvió true: la arista existe y se puede borrar.`);
+    paso(C, 2, tr(`hayArista devolvió true: la arista existe y se puede borrar.`,
+      `hasEdge returned true: the edge exists and can be erased.`));
     if (rep === "matriz") {
       s.mat[u][v] = 0;
       ver(s, { vars, u, v, fila: u, columna: v, celda: [u, v], arista: nombre });
-      paso(C, 5, `matriz[${u}][${v}] = 0: se apaga la casilla. O(1): la matriz no cambia de tamaño ni se mueve nada.`);
+      paso(C, 5, tr(`matriz[${u}][${v}] = 0: se apaga la casilla. O(1): la matriz no cambia de tamaño ni se mueve nada.`,
+        `matrix[${u}][${v}] = 0: the cell is switched off. O(1): the matrix doesn't change size and nothing moves.`));
       if (!s.dirigido) {
         s.mat[v][u] = 0;
         ver(s, { vars, u, v, fila: v, columna: u, celda: [v, u], espejo: [u, v] });
-        paso(C, 7, `matriz[${v}][${u}] = 0: y su espejo. La arista desaparece del grafo.`);
+        paso(C, 7, tr(`matriz[${v}][${u}] = 0: y su espejo. La arista desaparece del grafo.`,
+          `matrix[${v}][${u}] = 0: and its mirror. The edge disappears from the graph.`));
       }
     } else {
       quitarAnimado(s, u, v, C, 5, paso, vars, nombre);
       if (!s.dirigido) {
         ver(s, { vars, u, v, fila: v, arista: nombre });
-        paso(C, 7, `Sin dirección, el ${u} también está en la lista del ${v}: quitar(adyacentes[${v}], ${u}).`);
+        paso(C, 7, tr(`Sin dirección, el ${u} también está en la lista del ${v}: quitar(adyacentes[${v}], ${u}).`,
+          `Without direction, ${u} is also in ${v}'s list: eraseValue(adjacent[${v}], ${u}).`));
         quitarAnimado(s, v, u, C, 7, paso, vars, null);
       }
     }
     const e = cantidadAristas(s);
     ver(s, { vars: { aristas: e }, cambio: ["aristas"], salida: "true" });
+    const nombreE = s.dirigido ? tr("arcos", "arcs") : tr("aristas", "edges");
     paso(C, 9, rep === "matriz"
-      ? `Devuelve true. Quedan ${e} ${s.dirigido ? "arcos" : "aristas"}, pero la matriz ocupa lo mismo: ${N * N} casillas.`
-      : `Devuelve true. Quedan ${e} ${s.dirigido ? "arcos" : "aristas"} y las listas suman ${largoListas(s)} números: la lista se achica; la matriz, no.`, "exito");
+      ? tr(`Devuelve true. Quedan ${e} ${nombreE}, pero la matriz ocupa lo mismo: ${N * N} casillas.`,
+        `Returns true. ${e} ${nombreE} remain, but the matrix takes the same space: ${N * N} cells.`)
+      : tr(`Devuelve true. Quedan ${e} ${nombreE} y las listas suman ${largoListas(s)} números: la lista se achica; la matriz, no.`,
+        `Returns true. ${e} ${nombreE} remain and the lists add up to ${largoListas(s)} numbers: the list shrinks; the matrix doesn't.`), "exito");
     sincronizar(s, rep);
   }
 
@@ -346,16 +481,20 @@
     const j = xs.findIndex((x) => x.v === v);
     if (desde && linea === 5) {
       ver(s, { vars, u, v, fila: u, arista: nombre });
-      paso(desde, 5, `quitar(adyacentes[${u}], ${v}): hay que encontrar el ${v} en la lista del ${u} para borrarlo.`);
+      paso(desde, 5, tr(`quitar(adyacentes[${u}], ${v}): hay que encontrar el ${v} en la lista del ${u} para borrarlo.`,
+        `eraseValue(adjacent[${u}], ${v}): ${v} has to be found in ${u}'s list to erase it.`));
     }
     ver(s, { vars: { x: v }, u, fila: u, chip: j, hallado: true, condenado: xs[j].id });
-    paso(Q, 2, `std::find recorre la lista del ${u} y encuentra el ${v} en la posición ${j}${j === 0 ? ", la primera" : j === 1 ? ", después de mirar el de antes" : `, después de mirar los ${j} de antes`}.`);
+    paso(Q, 2, tr(`std::find recorre la lista del ${u} y encuentra el ${v} en la posición ${j}${j === 0 ? ", la primera" : j === 1 ? ", después de mirar el de antes" : `, después de mirar los ${j} de antes`}.`,
+      `std::find walks ${u}'s list and finds ${v} at position ${j}${j === 0 ? ", the first one" : j === 1 ? ", after looking at the one before" : `, after looking at the ${j} before`}.`));
     const atras = xs.length - 1 - j;
     xs.splice(j, 1);
     ver(s, { vars: { x: v }, u, fila: u });
     paso(Q, 2, atras
-      ? `lista.erase: el ${v} se borra y ${atras === 1 ? "el de atrás se corre" : `los ${atras} de atrás se corren`} un lugar para no dejar un hueco. O(grado).`
-      : `lista.erase: el ${v} era el último, así que no hay que correr a nadie.`);
+      ? tr(`lista.erase: el ${v} se borra y ${atras === 1 ? "el de atrás se corre" : `los ${atras} de atrás se corren`} un lugar para no dejar un hueco. O(grado).`,
+        `list.erase: ${v} is erased and ${atras === 1 ? "the one behind moves" : `the ${atras} behind move`} up one place so there's no gap. O(degree).`)
+      : tr(`lista.erase: el ${v} era el último, así que no hay que correr a nadie.`,
+        `list.erase: ${v} was the last one, so nobody has to move.`));
   }
 
   function animarVecinos(s, rep, u, paso) {
@@ -365,28 +504,34 @@
     if (rep === "lista") {
       const xs = s.ady[u].map((x) => x.v);
       ver(s, { vars, u, fila: u, todaFila: true, salida: lista(xs) });
-      paso(C, 3, `Devuelve adyacentes[${u}] tal cual, sin copiarla: la lista ya tiene solo los vecinos, sin ceros que saltar. O(1). Recorrerla después cuesta O(grado): ${xs.length} vecino${xs.length === 1 ? "" : "s"}.`, "exito");
+      paso(C, 3, tr(`Devuelve adyacentes[${u}] tal cual, sin copiarla: la lista ya tiene solo los vecinos, sin ceros que saltar. O(1). Recorrerla después cuesta O(grado): ${xs.length} vecino${xs.length === 1 ? "" : "s"}.`,
+        `Returns adjacent[${u}] as is, without copying it: the list already has only the neighbors, no zeros to skip. O(1). Walking it afterwards costs O(degree): ${xs.length} neighbor${xs.length === 1 ? "" : "s"}.`), "exito");
       return;
     }
     s.resultado = [];
     ver(s, { vars, u, fila: u });
-    paso(C, 3, `resultado empieza vacío. Para saber los vecinos del ${u} hay que mirar su fila de la matriz.`);
+    paso(C, 3, tr(`resultado empieza vacío. Para saber los vecinos del ${u} hay que mirar su fila de la matriz.`,
+      `result starts empty. To know ${u}'s neighbors you have to look at its row of the matrix.`));
     for (let v = 0; v < N; v++) {
       const base = { vars: { u, v }, u, fila: u, celda: [u, v], vistas: v, vueltas: { 4: v + 1 } };
       if (!s.mat[u][v]) {
         ver(s, base);
         paso(C, 5, u === v
-          ? `matriz[${u}][${u}] es 0: la diagonal, sin lazos. Otra casilla que hubo que mirar.`
-          : `matriz[${u}][${v}] es 0: el ${v} no es vecino, pero igual hubo que mirar la casilla.`);
+          ? tr(`matriz[${u}][${u}] es 0: la diagonal, sin lazos. Otra casilla que hubo que mirar.`,
+            `matrix[${u}][${u}] is 0: the diagonal, no self-loops. Another cell that had to be looked at.`)
+          : tr(`matriz[${u}][${v}] es 0: el ${v} no es vecino, pero igual hubo que mirar la casilla.`,
+            `matrix[${u}][${v}] is 0: ${v} isn't a neighbor, but the cell still had to be looked at.`));
         continue;
       }
       s.resultado.push({ id: nuevaId(s), v, deCelda: [u, v] });
       ver(s, Object.assign(base, { hallado: true, v, arista: s.dirigido ? `${u}>${v}` : clave(u, v) }));
-      paso(C, 6, `matriz[${u}][${v}] es 1: resultado.push_back(${v}).`);
+      paso(C, 6, tr(`matriz[${u}][${v}] es 1: resultado.push_back(${v}).`,
+        `matrix[${u}][${v}] is 1: result.push_back(${v}).`));
     }
     const xs = s.resultado.map((x) => x.v);
     ver(s, { vars, u, fila: u, vistas: N, salida: lista(xs), vueltas: { 4: N } });
-    paso(C, 9, `Devuelve ${lista(xs)}: miró las ${N} casillas de la fila para encontrar ${xs.length} vecino${xs.length === 1 ? "" : "s"}. O(V), aunque tenga pocos.`, "exito");
+    paso(C, 9, tr(`Devuelve ${lista(xs)}: miró las ${N} casillas de la fila para encontrar ${xs.length} vecino${xs.length === 1 ? "" : "s"}. O(V), aunque tenga pocos.`,
+      `Returns ${lista(xs)}: it looked at the ${N} cells of the row to find ${xs.length} neighbor${xs.length === 1 ? "" : "s"}. O(V), even if it has few.`), "exito");
   }
 
   // ------------------------------------------------------------------
@@ -529,9 +674,9 @@
 
     // Arriba: variables y valor devuelto.
     escenario.querySelector(".info-grafo").replaceChildren(
-      DS.variables(vis.vars || { vértices: N, aristas: cantidadAristas(s) }, vis.cambio),
+      DS.variables(traducirVars(vis.vars || { vértices: N, aristas: cantidadAristas(s) }), (vis.cambio || []).map(ident)),
       vis.salida != null
-        ? el("div", { class: "salida-valor" }, "devuelve", el("div", { class: `celda ${vis.salida === "false" ? "error" : "encontrada"}`, text: vis.salida }))
+        ? el("div", { class: "salida-valor" }, tr("devuelve", "returns"), el("div", { class: `celda ${vis.salida === "false" ? "error" : "encontrada"}`, text: vis.salida }))
         : "");
 
     // Aristas del grafo.
@@ -605,7 +750,7 @@
       return p;
     };
     if (conMatriz) {
-      fijar(pieza(lienzo, ".gtitulo[data-t='matriz']", () => el("span", { class: "gtitulo", "data-t": "matriz", text: "matriz[u][v]" })), mx - 24, top - 44);
+      fijar(pieza(lienzo, ".gtitulo[data-t='matriz']", () => el("span", { class: "gtitulo", "data-t": "matriz", text: tr("matriz[u][v]", "matrix[u][v]") })), mx - 24, top - 44);
       for (let k = 0; k < N; k++) {
         const col = fijar(pieza(lienzo, `.rcabecera[data-col="${k}"]`, () => el("span", { class: "rcabecera", "data-col": k, "data-k": k, text: k })), mx + k * PASO + 1, top - 20);
         col.classList.toggle("activa", vis.columna === k || !!(vis.fila != null && vis.celda && vis.celda[1] === k));
@@ -640,7 +785,7 @@
 
     // Lista: un índice por vértice y sus fichas a la derecha.
     if (conLista) {
-      fijar(pieza(lienzo, ".gtitulo[data-t='lista']", () => el("span", { class: "gtitulo", "data-t": "lista", text: "adyacentes" })), lx, conMatriz ? top - 44 : top - 22);
+      fijar(pieza(lienzo, ".gtitulo[data-t='lista']", () => el("span", { class: "gtitulo", "data-t": "lista", text: tr("adyacentes", "adjacent") })), lx, conMatriz ? top - 44 : top - 22);
       for (let u = 0; u < N; u++) {
         const indice = fijar(pieza(lienzo, `.gady-indice[data-u="${u}"]`, () => el("div", { class: "gady-indice", "data-u": u, text: u })), lx, top + u * PASO + 2);
         indice.classList.toggle("leyendo", vis.fila === u);
@@ -660,7 +805,7 @@
       fijar(pieza(lienzo, ".rfin", () => el("span", { class: "rfin", text: "end" })), lx + 32 + s.ady[vis.fila].length * PASO_FICHA, top + vis.fila * PASO + 2);
     }
     if (conMatriz && s.reservaResultado) {
-      fijar(pieza(lienzo, ".gtitulo[data-t='resultado']", () => el("span", { class: "gtitulo", "data-t": "resultado", text: "resultado" })), mx, top + N * PASO + 10);
+      fijar(pieza(lienzo, ".gtitulo[data-t='resultado']", () => el("span", { class: "gtitulo", "data-t": "resultado", text: tr("resultado", "result") })), mx, top + N * PASO + 10);
       lienzo.querySelector(".gtitulo[data-t='resultado']").classList.toggle("oculto", !s.resultado);
     }
     for (const p of lienzo.querySelectorAll(".gtitulo, .rcabecera, .rcasilla, .gady-indice, .rfin")) {
@@ -755,8 +900,10 @@
       s.vis = { u: actual, fila: actual, todaFila: "explorar", vecinosDe: vecinos };
       dibujar(escenario, s);
       relaciones.replaceChildren(
-        fila("matriz", `fila ${actual}: ${s.mat[actual].join(" ")}`, null, `${N} casillas, ${vecinos.length} con 1`),
-        fila("lista", `adyacentes[${actual}] = ${lista(vecinos)}`, null, `${vecinos.length} número${vecinos.length === 1 ? "" : "s"}, sin ceros`));
+        fila(tr("matriz", "matrix"), tr(`fila ${actual}: ${s.mat[actual].join(" ")}`, `row ${actual}: ${s.mat[actual].join(" ")}`), null,
+          tr(`${N} casillas, ${vecinos.length} con 1`, `${N} cells, ${vecinos.length} with 1`)),
+        fila(tr("lista", "list"), `${tr("adyacentes", "adjacent")}[${actual}] = ${lista(vecinos)}`, null,
+          tr(`${vecinos.length} número${vecinos.length === 1 ? "" : "s"}, sin ceros`, `${vecinos.length} number${vecinos.length === 1 ? "" : "s"}, no zeros`)));
     }
 
     function verPar(u, v) {
@@ -767,10 +914,15 @@
         arista: hay ? clave(u, v) : null, fantasma: hay ? null : [u, v] };
       dibujar(escenario, s);
       relaciones.replaceChildren(
-        fila("matriz", u === v ? `matriz[${u}][${v}] = 0` : `matriz[${u}][${v}] = ${s.mat[u][v]} y matriz[${v}][${u}] = ${s.mat[v][u]}`, null,
-          u === v ? "la diagonal: sin lazos" : hay ? "una casilla: O(1)" : "no hay arista", !hay),
-        fila("lista", hay ? `adyacentes[${u}][${j}] = ${v}` : `${v} no está en adyacentes[${u}]`, null,
-          hay ? `std::find miró ${j + 1} de ${s.ady[u].length}` : `std::find miró los ${s.ady[u].length}`, !hay));
+        fila(tr("matriz", "matrix"), u === v
+          ? tr(`matriz[${u}][${v}] = 0`, `matrix[${u}][${v}] = 0`)
+          : tr(`matriz[${u}][${v}] = ${s.mat[u][v]} y matriz[${v}][${u}] = ${s.mat[v][u]}`, `matrix[${u}][${v}] = ${s.mat[u][v]} and matrix[${v}][${u}] = ${s.mat[v][u]}`), null,
+          u === v ? tr("la diagonal: sin lazos", "the diagonal: no self-loops") : hay ? tr("una casilla: O(1)", "one cell: O(1)") : tr("no hay arista", "there's no edge"), !hay),
+        fila(tr("lista", "list"), hay
+          ? tr(`adyacentes[${u}][${j}] = ${v}`, `adjacent[${u}][${j}] = ${v}`)
+          : tr(`${v} no está en adyacentes[${u}]`, `${v} isn't in adjacent[${u}]`), null,
+          hay ? tr(`std::find miró ${j + 1} de ${s.ady[u].length}`, `std::find looked at ${j + 1} of ${s.ady[u].length}`)
+            : tr(`std::find miró los ${s.ady[u].length}`, (s.ady[u].length === 2 ? "std::find looked at both" : `std::find looked at all ${s.ady[u].length}`)), !hay));
     }
 
     escenario.addEventListener("click", (ev) => {
@@ -787,9 +939,9 @@
     });
     caja.classList.add("panel", "explorador");
     caja.append(escenario, relaciones, el("div", { class: "reproduccion" },
-      el("button", { class: "boton", type: "button", "aria-label": "Vértice anterior", text: "‹ u − 1", onclick: () => verVertice(actual - 1) }),
-      el("span", { text: "Toca un vértice, una casilla o un número de la lista" }),
-      el("button", { class: "boton", type: "button", "aria-label": "Vértice siguiente", text: "u + 1 ›", onclick: () => verVertice(actual + 1) })));
+      el("button", { class: "boton", type: "button", "aria-label": tr("Vértice anterior", "Previous vertex"), text: "‹ u − 1", onclick: () => verVertice(actual - 1) }),
+      el("span", { text: tr("Toca un vértice, una casilla o un número de la lista", "Tap a vertex, a cell or a number in the list") }),
+      el("button", { class: "boton", type: "button", "aria-label": tr("Vértice siguiente", "Next vertex"), text: "u + 1 ›", onclick: () => verVertice(actual + 1) })));
     verVertice(actual);
   }
 
@@ -811,7 +963,8 @@
   })();
   const esArista = (u, v, densidad) => u !== v && AZAR[Math.min(u, v)][Math.max(u, v)] < densidad;
 
-  const formato = (x) => x.toLocaleString("es");
+  const formato = (x) => x.toLocaleString(tr("es", "en"));
+  const decimal = (x) => tr(x.toFixed(1).replace(".", ","), x.toFixed(1));
   function bytes(b) {
     const unidades = ["bytes", "KB", "MB", "GB", "TB"];
     let k = 0;
@@ -819,7 +972,7 @@
       b /= 1000;
       k++;
     }
-    return `${b >= 100 || k === 0 ? Math.round(b) : b.toFixed(1).replace(".", ",")} ${unidades[k]}`;
+    return `${b >= 100 || k === 0 ? Math.round(b) : decimal(b)} ${unidades[k]}`;
   }
 
   function montarMemoria() {
@@ -831,8 +984,8 @@
       const salida = el("output", { class: "rmem-valor" });
       return { input, salida, campo: el("label", { class: "rmem-campo" }, el("span", { text: etiqueta }), input, salida) };
     };
-    const dV = deslizador("Vértices V", 4, V_MAX, 12);
-    const dD = deslizador("Densidad", 0, 100, 20, 5);
+    const dV = deslizador(tr("Vértices V", "Vertices V"), 4, V_MAX, 12);
+    const dD = deslizador(tr("Densidad", "Density"), 0, 100, 20, 5);
     const matriz = el("div", { class: "rmem-matriz", "aria-hidden": "true" });
     const listas = el("div", { class: "rmem-listas", "aria-hidden": "true" });
     const cuentaM = el("p", { class: "rmem-cuenta" });
@@ -884,15 +1037,18 @@
         // En el orden de los vecinos.
         for (const v of vecinos) renglon.append(renglon.querySelector(`.rmem-f[data-v="${v}"]`));
       }
-      cuentaM.replaceChildren(el("strong", { text: "Matriz: " }), `V² = ${formato(n * n)} casillas, ${formato(2 * e)} con 1`);
-      cuentaL.replaceChildren(el("strong", { text: "Lista: " }), `${n} listas con 2E = ${formato(2 * e)} números`);
+      cuentaM.replaceChildren(el("strong", { text: tr("Matriz: ", "Matrix: ") }),
+        tr(`V² = ${formato(n * n)} casillas, ${formato(2 * e)} con 1`, `V² = ${formato(n * n)} cells, ${formato(2 * e)} with 1`));
+      cuentaL.replaceChildren(el("strong", { text: tr("Lista: ", "List: ") }),
+        tr(`${n} listas con 2E = ${formato(2 * e)} números`, `${n} lists with 2E = ${formato(2 * e)} numbers`));
       // A escala real: un millón de vértices con el mismo grado promedio.
       const grado = n > 1 ? (2 * e) / n : 0;
       const V = 1e6;
       const enMatriz = V * V * 4;
       const enLista = V * 24 + V * grado * 4;
-      escala.replaceChildren("Con ", el("strong", { text: "1 000 000 de vértices" }), ` y el mismo grado promedio (${grado.toFixed(1).replace(".", ",")} vecinos), la matriz de int ocupa `,
-        el("strong", { class: "rmem-malo", text: bytes(enMatriz) }), " y la lista, ", el("strong", { class: "rmem-bueno", text: bytes(enLista) }), ".");
+      escala.replaceChildren(tr("Con ", "With "), el("strong", { text: tr("1 000 000 de vértices", "1,000,000 vertices") }),
+        tr(` y el mismo grado promedio (${decimal(grado)} vecinos), la matriz de int ocupa `, ` and the same average degree (${decimal(grado)} neighbors), the int matrix takes `),
+        el("strong", { class: "rmem-malo", text: bytes(enMatriz) }), tr(" y la lista, ", " and the list, "), el("strong", { class: "rmem-bueno", text: bytes(enLista) }), ".");
     }
 
     dV.input.addEventListener("input", actualizar);
@@ -918,16 +1074,16 @@
 
   const U = { id: "u", etiqueta: "u", min: 0, max: 9, valor: 0 };
   const V = { id: "v", etiqueta: "v", min: 0, max: 9, valor: 5 };
-  const REP = { id: "rep", etiqueta: "Representación", opciones: [["lista", "lista de adyacencia"], ["matriz", "matriz de adyacencia"]] };
+  const REP = { id: "rep", etiqueta: tr("Representación", "Representation"), opciones: [["lista", tr("lista de adyacencia", "adjacency list")], ["matriz", tr("matriz de adyacencia", "adjacency matrix")]] };
 
   // Cada operación corre en la representación que se ve. Su fragmento
   // depende de esa representación: codigo es un getter que la consulta.
   function operaciones(ids, repDe) {
     const DEF = {
-      agregarArista: { etiqueta: "agregarArista(u, v)", usa: ["u", "v"], correr: (s, a, paso) => animarAgregar(s, s.vista, a.u, a.v, paso) },
-      eliminarArista: { etiqueta: "eliminarArista(u, v)", usa: ["u", "v"], correr: (s, a, paso) => animarEliminar(s, s.vista, a.u, a.v, paso) },
-      hayArista: { etiqueta: "hayArista(u, v)", usa: ["u", "v"], correr: (s, a, paso) => animarHayArista(s, s.vista, a.u, a.v, paso) },
-      vecinos: { etiqueta: "vecinos(u)", usa: ["u"], correr: (s, a, paso) => animarVecinos(s, s.vista, a.u, paso) },
+      agregarArista: { etiqueta: tr("agregarArista(u, v)", "addEdge(u, v)"), usa: ["u", "v"], correr: (s, a, paso) => animarAgregar(s, s.vista, a.u, a.v, paso) },
+      eliminarArista: { etiqueta: tr("eliminarArista(u, v)", "removeEdge(u, v)"), usa: ["u", "v"], correr: (s, a, paso) => animarEliminar(s, s.vista, a.u, a.v, paso) },
+      hayArista: { etiqueta: tr("hayArista(u, v)", "hasEdge(u, v)"), usa: ["u", "v"], correr: (s, a, paso) => animarHayArista(s, s.vista, a.u, a.v, paso) },
+      vecinos: { etiqueta: tr("vecinos(u)", "neighbors(u)"), usa: ["u"], correr: (s, a, paso) => animarVecinos(s, s.vista, a.u, paso) },
     };
     return ids.map((id) => ({
       id,
@@ -967,7 +1123,7 @@
       incremental: true,
       dibujar,
       codigo: Object.fromEntries(claves.map((k) => [k, CODIGO[k]])),
-      tituloCodigo: (k) => `${CLASE[k.split(".")[0]]}::${k.split(".")[1]}()`,
+      tituloCodigo: (k) => `${CLASE[k.split(".")[0]]}::${nombreF(k.split(".")[1])}()`,
       mensajeInicial: opciones.mensajeInicial,
       estadoInicial: (valores) => {
         if (valores.rep) rep = valores.rep;
@@ -984,7 +1140,8 @@
     reps: ["matriz"],
     ops: ["agregarArista", "hayArista", "vecinos"],
     entradas: [Object.assign({}, U, { valor: 0 }), Object.assign({}, V, { valor: 5 })],
-    mensajeInicial: () => "Agrega la arista 0–5: mira cómo se encienden dos casillas. Prueba también hayArista y vecinos(5), que mira la fila entera.",
+    mensajeInicial: () => tr("Agrega la arista 0–5: mira cómo se encienden dos casillas. Prueba también hayArista y vecinos(5), que mira la fila entera.",
+      "Add the edge 0–5: watch two cells light up. Also try hasEdge and neighbors(5), which looks at the whole row."),
   });
 
   // Paso 3: lista de adyacencia.
@@ -992,7 +1149,8 @@
     reps: ["lista"],
     ops: ["agregarArista", "hayArista", "vecinos"],
     entradas: [Object.assign({}, U, { valor: 0 }), Object.assign({}, V, { valor: 5 })],
-    mensajeInicial: () => "Agrega la arista 0–5: cada vértice va al final de la lista del otro. Prueba hayArista(2, 4) y hayArista(2, 3): std::find recorre la lista.",
+    mensajeInicial: () => tr("Agrega la arista 0–5: cada vértice va al final de la lista del otro. Prueba hayArista(2, 4) y hayArista(2, 3): std::find recorre la lista.",
+      "Add the edge 0–5: each vertex goes at the end of the other's list. Try hasEdge(2, 4) and hasEdge(2, 3): std::find walks the list."),
   });
 
   // Paso 4: eliminar en las dos.
@@ -1001,8 +1159,10 @@
     ops: ["eliminarArista"],
     entradas: [REP, Object.assign({}, U, { valor: 1 }), Object.assign({}, V, { valor: 0 })],
     mensajeInicial: ({ rep }) => (rep === "matriz"
-      ? "En la matriz, borrar es apagar dos casillas. Elimina la arista 1–0 y compara con la lista."
-      : "Elimina la arista 1–0: el número se busca, se borra y los de atrás se corren. Cambia a la matriz para comparar."),
+      ? tr("En la matriz, borrar es apagar dos casillas. Elimina la arista 1–0 y compara con la lista.",
+        "In the matrix, erasing is switching off two cells. Remove the edge 1–0 and compare with the list.")
+      : tr("Elimina la arista 1–0: el número se busca, se borra y los de atrás se corren. Cambia a la matriz para comparar.",
+        "Remove the edge 1–0: the number is searched for, erased, and the ones behind move up. Switch to the matrix to compare.")),
   });
 
   // Paso 6: dirigido.
@@ -1012,15 +1172,18 @@
     dirigido: true,
     entradas: [Object.assign({}, REP, { opciones: [REP.opciones[1], REP.opciones[0]] }), Object.assign({}, U, { valor: 1 }), Object.assign({}, V, { valor: 2 })],
     mensajeInicial: ({ rep }) => (rep === "matriz"
-      ? "Cada 1 es un arco de la fila a la columna. Agrega el arco 1 → 2 (ya está 2 → 1) y mira que la matriz no es simétrica. Cambia a la lista para comparar."
-      : "Cada arco va solo en la lista de donde sale. Agrega el arco 1 → 2 (ya está 2 → 1). Cambia a la matriz para comparar."),
+      ? tr("Cada 1 es un arco de la fila a la columna. Agrega el arco 1 → 2 (ya está 2 → 1) y mira que la matriz no es simétrica. Cambia a la lista para comparar.",
+        "Each 1 is an arc from the row to the column. Add the arc 1 → 2 (2 → 1 is already there) and see that the matrix isn't symmetric. Switch to the list to compare.")
+      : tr("Cada arco va solo en la lista de donde sale. Agrega el arco 1 → 2 (ya está 2 → 1). Cambia a la matriz para comparar.",
+        "Each arc goes only in the list it leaves from. Add the arc 1 → 2 (2 → 1 is already there). Switch to the matrix to compare.")),
   });
 
   // Paso 7: todo junto.
   visualizador("vis-todo", {
     reps: ["lista", "matriz"],
     ops: ["agregarArista", "eliminarArista", "hayArista", "vecinos"],
-    entradas: [REP, { id: "tipo", etiqueta: "Tipo", opciones: [["no-dirigido", "no dirigido"], ["dirigido", "dirigido"]] }, Object.assign({}, U, { valor: 0 }), Object.assign({}, V, { valor: 3 })],
-    mensajeInicial: ({ rep }) => `Arma tu grafo en la ${rep === "matriz" ? "matriz" : "lista"} y cambia de representación cuando quieras: el grafo es el mismo, guardado de otra manera.`,
+    entradas: [REP, { id: "tipo", etiqueta: tr("Tipo", "Type"), opciones: [["no-dirigido", tr("no dirigido", "undirected")], ["dirigido", tr("dirigido", "directed")]] }, Object.assign({}, U, { valor: 0 }), Object.assign({}, V, { valor: 3 })],
+    mensajeInicial: ({ rep }) => tr(`Arma tu grafo en la ${rep === "matriz" ? "matriz" : "lista"} y cambia de representación cuando quieras: el grafo es el mismo, guardado de otra manera.`,
+      `Build your graph in the ${rep === "matriz" ? "matrix" : "list"} and switch representation whenever you want: the graph is the same, stored another way.`),
   });
 })();
