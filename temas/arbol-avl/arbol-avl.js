@@ -12,6 +12,7 @@
   const MARGEN = 14;
   const X_ARBOL = 92; // a la izquierda queda la variable raiz
   const Y_ARBOL = 30; // arriba quedan las marcas de los punteros
+  const PASO_SALIDA = 40;
   const PARA_ELIMINAR = [50, 30, 75, 20, 45, 65, 85, 10, 55, 80, 95, 90];
 
   // Convención del factor de balance: "der-izq" (altura(der) − altura(izq), la de
@@ -138,6 +139,15 @@
           }
           return false;
       }`,
+    inorden: `
+      void inorden(Nodo* nodo, std::vector<int>& salida) const {
+          if (nodo == nullptr) {
+              return;
+          }
+          inorden(nodo->izq, salida);
+          salida.push_back(nodo->valor);
+          inorden(nodo->der, salida);
+      }`,
   }, {
     altura: `
       static int height(Node* node) {
@@ -251,6 +261,15 @@
           }
           return false;
       }`,
+    inorden: `
+      void inorder(Node* node, std::vector<int>& output) const {
+          if (node == nullptr) {
+              return;
+          }
+          inorder(node->left, output);
+          output.push_back(node->value);
+          inorder(node->right, output);
+      }`,
   });
 
   // Lo que cambia con la otra convención: copia exacta de las funciones de
@@ -308,7 +327,7 @@
   const F = tr({}, {
     altura: "height", factorBalance: "balanceFactor", rotarDerecha: "rotateRight", rotarIzquierda: "rotateLeft",
     rebalancear: "rebalance", insertar: "insert", insertarEn: "insertInto", eliminar: "remove", eliminarDe: "removeFrom",
-    buscar: "find", actualizarAltura: "updateHeight",
+    buscar: "find", actualizarAltura: "updateHeight", inorden: "inorder", recorridoInorden: "inorderTraversal",
   });
   const nombreF = (clave) => F[clave] || clave;
 
@@ -316,7 +335,7 @@
   // usan los de español y se traducen al pintar, así son iguales en los dos idiomas.
   const NOMBRES = {
     valor: "value", nodo: "node", hijo: "child", sucesor: "successor", cantidad: "size", altura: "height",
-    antes: "before", actual: "current", raiz: "root", izq: "left", der: "right", nuevo: "newNode",
+    antes: "before", actual: "current", raiz: "root", izq: "left", der: "right", nuevo: "newNode", salida: "output",
   };
   const ident = (k) => tr(k, NOMBRES[k] || k);
   const traducirVars = (vars) => Object.fromEntries(Object.entries(vars).map(([k, v]) => [ident(k), v]));
@@ -1050,6 +1069,123 @@
   }
 
   // ------------------------------------------------------------------
+  // recorridoInorden(): recursivo, con la pila de llamadas a la vista
+  // ------------------------------------------------------------------
+
+  // Igual que en el ABB: cada llamada hace tres tareas (su izquierdo, anotarse,
+  // su derecho). En el dibujo, la casilla izq, el valor y la casilla der de cada
+  // nodo muestran cuál está en curso y cuáles ya terminó. Se ven la línea que
+  // llama a cada hijo, el caso nullptr y el regreso.
+  const LINEAS_INORDEN = { izq: 5, nodo: 6, der: 7 };
+  const ORDEN_INORDEN = ["izq", "nodo", "der"];
+  const ladoTexto = (l) => (l === "izq" ? tr("izquierdo", "left") : tr("derecho", "right"));
+
+  function animarInorden(s, paso) {
+    const C = "inorden";
+    const fn = nombreF("inorden");
+    const publica = `${nombreF("recorridoInorden")}()`;
+    const sal = ident("salida");
+    s.salida = [];
+    s.ptrs = {};
+    const pila = [publica];
+    const enPila = [];
+    const visitados = [];
+    const tareas = {}; // id → { izq, nodo, der }: "pendiente", "curso" o "hecha"
+    let recien = null; // la tarea que acaba de terminar (late en el paso que sigue)
+    let vuelta = ""; // al volver de un hijo, el paso que sigue lo cuenta primero
+    const textoSalida = () => (s.salida.length ? `{ ${s.salida.map((x) => x.v).join(", ")} }` : "{ }");
+    // En el cuadro "devuelve" una salida larga va resumida, así cabe en un renglón
+    // (la fila salida, debajo del árbol, tiene todos los valores).
+    const salidaCorta = () => {
+      const vs = s.salida.map((x) => x.v);
+      return vs.length > 8 ? `{ ${vs.slice(0, 3).join(", ")}, …, ${vs.slice(-2).join(", ")} }` : textoSalida();
+    };
+    const mostrar = (o) => {
+      ver(s, null, Object.assign({
+        pila: pila.slice(), enPila: enPila.slice(), visitados: visitados.slice(), vars: { cantidad: cantidad(s), altura: alt(s, s.raiz) },
+        tareas: JSON.parse(JSON.stringify(tareas)), recien, nivel: pila.length - 1,
+      }, o));
+      recien = null;
+    };
+    const conVuelta = (texto) => {
+      const r = vuelta + texto;
+      vuelta = "";
+      return r;
+    };
+    const llamada = (l) => `${fn}(${ident("nodo")}->${ident(l)})`;
+
+    function visitar(id, padre, l) {
+      pila.push(`${fn}(${id == null ? "nullptr" : val(s, id)})`);
+      if (id == null) {
+        if (padre == null) {
+          mostrar({ hueco: { raiz: true }, salida: textoSalida() });
+          paso(C, 3, tr(`${fn}(nullptr): el árbol está vacío, no hay nada que recorrer. Listo: ${sal} = { }.`,
+            `${fn}(nullptr): the tree is empty, there's nothing to traverse. Done: ${sal} = { }.`), "exito");
+          pila.pop();
+          return;
+        }
+        mostrar({ activo: padre, hueco: { padre, lado: l }, flecha: `${padre}:${l}`, lineaLlamada: LINEAS_INORDEN[l] });
+        paso(C, 3, tr(`El ${val(s, padre)} llama a ${llamada(l)}, que es nullptr: no tiene hijo ${ladoTexto(l)}. return: vuelve enseguida.`,
+          `${val(s, padre)} calls ${llamada(l)}, which is nullptr: it has no ${ladoTexto(l)} child. return: it comes back right away.`));
+        pila.pop();
+        return;
+      }
+      const v = val(s, id);
+      enPila.push(id);
+      tareas[id] = { izq: "pendiente", nodo: "pendiente", der: "pendiente" };
+      if (padre == null) {
+        mostrar({ activo: id, flecha: "raiz" });
+        paso(C, 2, tr(`${fn}(${v}) empieza por la raíz. Sus tres tareas, en este orden: recorrer su izquierdo, anotar el ${v} y recorrer su derecho.`,
+          `${fn}(${v}) starts at the root. Its three tasks, in this order: traverse its left subtree, write down ${v} and traverse its right subtree.`));
+      }
+      for (const parte of ORDEN_INORDEN) {
+        tareas[id][parte] = "curso";
+        if (parte === "nodo") {
+          s.salida.push({ id: `s${s.salida.length}`, v, de: id });
+          visitados.push(id);
+          tareas[id].nodo = "hecha";
+          recien = { id, parte };
+          mostrar({ activo: id, anotado: id });
+          paso(C, LINEAS_INORDEN.nodo, conVuelta(tr(`${sal}.push_back(${v}): se anota el ${v}. ${sal} = ${textoSalida()}.`,
+            `${sal}.push_back(${v}): ${v} is written down. ${sal} = ${textoSalida()}.`)));
+          continue;
+        }
+        const hijo = s.nodos[id][parte];
+        if (hijo != null) {
+          mostrar({ activo: id, flecha: `${id}:${parte}`, siguiente: hijo });
+          paso(C, LINEAS_INORDEN[parte], conVuelta(tr(`El ${v} llama a ${llamada(parte)} y se queda esperando en la línea ${LINEAS_INORDEN[parte]}. Bajamos al ${val(s, hijo)}.`,
+            `${v} calls ${llamada(parte)} and waits on line ${LINEAS_INORDEN[parte]}. We go down to ${val(s, hijo)}.`)));
+        } else {
+          vuelta = "";
+        }
+        visitar(hijo, id, parte);
+        tareas[id][parte] = "hecha";
+        recien = { id, parte };
+        if (hijo != null) {
+          vuelta = tr(`De vuelta en el ${v}: su subárbol ${ladoTexto(parte)} ya está. `, `Back in ${v}: its ${ladoTexto(parte)} subtree is done. `);
+        }
+      }
+      // Las tres tareas hechas: la llamada termina y vuelve a la de su padre.
+      if (padre == null) {
+        // Ya volvió: en la pila queda solo la función pública, que devuelve la salida.
+        vuelta = "";
+        mostrar({ activo: id, salida: salidaCorta(), pila: [publica], enPila: [] });
+        paso(C, 8, tr(`${fn}(${v}) termina y ${publica} devuelve ${textoSalida()}. ¡Ordenado! Las rotaciones movieron nodos hacia arriba y hacia abajo, pero nunca a los lados.`,
+          `${fn}(${v}) ends and ${publica} returns ${textoSalida()}. Sorted! The rotations moved nodes up and down, but never sideways.`), "exito");
+      } else {
+        const espera = LINEAS_INORDEN[l];
+        mostrar({ activo: id, flecha: `${padre}:${l}`, vuelve: padre });
+        paso(C, 8, conVuelta(tr(`${fn}(${v}) terminó sus tres tareas: vuelve al ${val(s, padre)}, que esperaba en la línea ${espera}.`,
+          `${fn}(${v}) has finished its three tasks: it returns to ${val(s, padre)}, which was waiting on line ${espera}.`)));
+      }
+      enPila.pop();
+      pila.pop();
+    }
+
+    visitar(s.raiz, null, null);
+  }
+
+  // ------------------------------------------------------------------
   // Dibujo
   // ------------------------------------------------------------------
 
@@ -1103,7 +1239,8 @@
       "</defs>";
     const raiz = el("div", { class: "abb-raiz" }, el("span", { class: "abb-raiz-nombre", text: ident("raiz") }), el("span", { class: "ptr" }));
     const hueco = el("div", { class: "abb-hueco", text: "∅" });
-    const lienzo = el("div", { class: "lienzo-abb lienzo-avl", "data-n": n }, svg, raiz, hueco);
+    const tituloSalida = el("span", { class: "abb-titulo-salida", text: ident("salida") });
+    const lienzo = el("div", { class: "lienzo-abb lienzo-avl", "data-n": n }, svg, raiz, hueco, tituloSalida);
     escenario.append(el("div", { class: "info-abb", "data-alto-estable": true }), el("div", { class: "marco-abb" }, lienzo));
     return lienzo;
   }
@@ -1279,6 +1416,9 @@
     const t2 = new Set(vis.t2 || []);
     const sub = vis.sub ? new Set(vis.sub.ids) : new Set();
     const fbVisibles = s.fbVisibles ? new Set(s.fbVisibles) : null;
+    // En el recorrido, cada nodo anotado lleva su turno en la salida (1, 2, 3…).
+    const turno = {};
+    (s.salida || []).forEach((x, k) => { turno[x.de] = k + 1; });
     for (const [id, nodo] of Object.entries(s.nodos)) {
       const p = pos[id];
       if (!p) continue;
@@ -1338,13 +1478,37 @@
         celda.classList.toggle("colgante", nodo[l] != null && !existe(s, nodo[l]));
         celda.classList.toggle("resaltado", vis.flecha === `${id}:${l}` || vis.apuntado === `${id}:${l}`);
       }
+      // Las tres tareas de su llamada en el recorrido: casilla izq, valor y casilla der.
+      const tareas = (vis.tareas || {})[id];
+      for (const [parte, celda] of [["izq", caja.querySelector(".ptr.izq")], ["nodo", valor], ["der", caja.querySelector(".ptr.der")]]) {
+        const estado = tareas ? tareas[parte] : "";
+        celda.classList.toggle("tarea-hecha", estado === "hecha");
+        celda.classList.toggle("tarea-en-curso", estado === "curso");
+        celda.classList.remove("tarea-recien");
+        if (vis.recien && vis.recien.id === id && vis.recien.parte === parte) {
+          void celda.offsetWidth; // reinicia la animación
+          celda.classList.add("tarea-recien");
+        }
+      }
+      let marcaTurno = caja.querySelector(".abb-turno");
+      if (turno[id] && !marcaTurno) {
+        marcaTurno = el("span", { class: "abb-turno" });
+        caja.append(marcaTurno);
+      }
+      if (marcaTurno) {
+        if (turno[id]) marcaTurno.textContent = turno[id];
+        marcaTurno.classList.toggle("visible", !!turno[id]);
+      }
       if (nodo.colgar) clase += " suelto";
       if (visible && Math.abs(b) > 1) clase += " desbalanceado";
       if (vis.activo === id) clase += " activo";
+      if (vis.siguiente === id || vis.vuelve === id) clase += " camino";
       if (vis.encontrado === id) clase += " encontrado";
       if (vis.condenado === id) clase += " condenado";
       if ((vis.camino || []).includes(id)) clase += " camino";
       if ((vis.descartados || []).includes(id)) clase += " descartado";
+      if ((vis.visitados || []).includes(id)) clase += " visitado";
+      if (vis.anotado === id) clase += " anotado";
       if (enPila.has(id)) clase += " en-pila";
       if (t2.has(id)) clase += " t2";
       if (sub.has(id)) clase += ` lado-${vis.sub.lado}`;
@@ -1352,7 +1516,7 @@
       caja.className = clase;
     }
 
-    // El hueco nullptr donde termina una búsqueda.
+    // El hueco nullptr donde termina una búsqueda o un recorrido.
     const hueco = lienzo.querySelector(".abb-hueco");
     let fondo = Y_ARBOL + (niveles - 1) * NIVEL + ALTO;
     if (vis.hueco) {
@@ -1408,10 +1572,36 @@
     // Corchetes con la altura de cada subárbol.
     const reglas = dibujarReglas(lienzo, s, vis, pos);
 
+    // El vector salida del recorrido, debajo del árbol.
+    const titulo = lienzo.querySelector(".abb-titulo-salida");
+    const ySalida = Math.max(fondo, reglas.fondo) + 10;
+    const conSalida = Array.isArray(s.salida);
+    titulo.classList.toggle("visible", conSalida);
+    titulo.style.left = `${MARGEN}px`;
+    titulo.style.top = `${ySalida + 9}px`;
+    const fichas = new Set((s.salida || []).map((x) => x.id));
+    for (const celda of lienzo.querySelectorAll(".abb-salida[data-id]")) if (!fichas.has(celda.dataset.id)) retirar(celda);
+    (s.salida || []).forEach((x, k) => {
+      let celda = lienzo.querySelector(`.abb-salida[data-id="${x.id}"]`);
+      const destino = { x: X_ARBOL + k * PASO_SALIDA, y: ySalida };
+      if (!celda) {
+        celda = el("div", { class: "abb-salida", "data-id": x.id, text: x.v });
+        const origen = pos[x.de] || destino;
+        celda.style.left = `${origen.x + 12}px`;
+        celda.style.top = `${origen.y + 4}px`;
+        lienzo.append(celda);
+        void celda.offsetWidth;
+      }
+      celda.style.left = `${destino.x}px`;
+      celda.style.top = `${destino.y}px`;
+      celda.classList.toggle("reciente", vis.anotado === x.de && k === s.salida.length - 1);
+    });
+
     // Tamaño del dibujo y sacudida si hubo un error.
-    const derecha = Math.max(X_ARBOL + Math.max(1, n) * PASO_X + 30, reglas.derecha, ...Object.values(pos).map((p) => p.x + ANCHO + 24));
+    const derecha = Math.max(X_ARBOL + Math.max(1, n) * PASO_X + 30, reglas.derecha, ...Object.values(pos).map((p) => p.x + ANCHO + 24),
+      conSalida ? X_ARBOL + (s.salida.length + 1) * PASO_SALIDA : 0);
     const ancho = Math.max(300, derecha + MARGEN);
-    const alto = Math.max(fondo, reglas.fondo) + 10;
+    const alto = conSalida ? ySalida + 38 : Math.max(fondo, reglas.fondo) + 10;
     lienzo.style.width = `${ancho}px`;
     lienzo.style.height = `${alto}px`;
     lienzo.dataset.ancho = ancho;
@@ -1491,9 +1681,10 @@
         animarRebalancear(s, id, paso, nuevoCtx(""), true);
       },
     },
-    insertar: { etiqueta: conValor("insertar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarInsertar(s, valor, paso); } },
-    eliminar: { etiqueta: conValor("eliminar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarEliminar(s, valor, paso); } },
-    buscar: { etiqueta: conValor("buscar"), usa: ["valor"], ejecutar(s, { valor }, paso) { animarBuscar(s, valor, paso); } },
+    insertar: { etiqueta: conValor("insertar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarInsertar(s, valor, paso); } },
+    eliminar: { etiqueta: conValor("eliminar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarEliminar(s, valor, paso); } },
+    buscar: { etiqueta: conValor("buscar"), usa: ["valor"], ejecutar(s, { valor }, paso) { s.salida = null; animarBuscar(s, valor, paso); } },
+    recorrer: { etiqueta: `${nombreF("recorridoInorden")}()`, usa: [], codigo: "inorden", ejecutar(s, args, paso) { animarInorden(s, paso); } },
   };
 
   // Fragmentos que muestra cada operación (la primera es la que se ve al empezar).
@@ -1505,6 +1696,7 @@
     insertar: ["insertar", "insertarEn", "rebalancear", "rotarDerecha", "rotarIzquierda"],
     eliminar: ["eliminar", "eliminarDe", "rebalancear", "rotarDerecha", "rotarIzquierda"],
     buscar: ["buscar"],
+    recorrer: ["inorden"],
   };
 
   // Los visualizadores de la página, para cambiarles la convención a todos juntos.
@@ -1612,11 +1804,11 @@
 
   // Paso 7: todo junto.
   visualizador("vis-todo", {
-    ops: ["insertar", "eliminar", "buscar"],
+    ops: ["insertar", "eliminar", "buscar", "recorrer"],
     entradas: [Object.assign({}, VALOR, { valor: 35, aleatorio: true })],
     estadoInicial: () => estadoAVL([40, 20, 60, 10, 30, 50, 70]),
-    mensajeInicial: tr("Inserta y elimina lo que quieras: el árbol se mantiene balanceado solo. Intenta desbalancearlo.",
-      "Insert and remove whatever you want: the tree keeps itself balanced. Try to unbalance it."),
+    mensajeInicial: tr("Inserta y elimina lo que quieras: el árbol se mantiene balanceado solo. Intenta desbalancearlo, y después recórrelo en inorden: sigue saliendo ordenado.",
+      "Insert and remove whatever you want: the tree keeps itself balanced. Try to unbalance it, then traverse it in inorder: it still comes out sorted."),
   });
 
   // ------------------------------------------------------------------
