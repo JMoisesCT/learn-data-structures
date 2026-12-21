@@ -48,5 +48,6 @@ Los nombres en inglés son una propuesta: se confirman al traducir el tema y pas
 
 ## Pendientes generales
 
-- Cuando todos los temas estén traducidos: quitar de `en/index.html` la nota "topics marked *in Spanish for now*", revisar si siguen haciendo falta la marca `solo-espanol` y `ajustarEnlacesSinTraducir`, y traducir `README.md` en un `README.en.md` si el dueño lo pide.
+- Todos los temas están traducidos. La nota de `en/index.html` que explica *in Spanish for now* (`#nota-sin-traducir`) quedó oculta: la portada la muestra sola si algún tema todavía no tiene versión en inglés. La marca `solo-espanol` y `ajustarEnlacesSinTraducir` se quedan, porque un tema nuevo se agrega primero en español y se traduce después.
+- Traducir `README.md` en un `README.en.md`, si el dueño lo pide.
 - Las páginas usan títulos y descripciones (`<title>`, `<meta name="description">`) propios en cada idioma; los enlaces `hreflang` entre versiones todavía no están (necesitan URLs absolutas).
