@@ -2224,6 +2224,8 @@ pre.codigo.vuelve-llamada > .linea { animation: volver-llamada 0.35s ease both; 
 .info-abb .pila-llamadas { width: auto; flex: 1 1 auto; }
 .abb-caso { margin: 0 0 0.5rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--activo-suave); font-family: var(--fuente-codigo); font-size: 0.75rem; font-weight: 700; color: var(--texto); }
 
+/* Si el árbol no cabe a lo ancho ni reducido, solo el dibujo se desliza (no la fila de arriba). */
+.desliza-abb { overflow-x: auto; overflow-y: hidden; }
 .marco-abb { margin: 0 auto; transition: width 0.45s ease, height 0.45s ease; }
 .lienzo-abb { position: relative; transform-origin: 0 0; transition: transform 0.45s ease; }
 .lienzo-abb.sacudir { animation: sacudir 0.36s ease; }
